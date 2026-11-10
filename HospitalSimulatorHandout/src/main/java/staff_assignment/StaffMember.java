@@ -37,7 +37,12 @@ public class StaffMember implements Comparable<StaffMember> {
     // TODO: Order by caseLoad (lowest first), then by staffId to break ties.
     @Override
     public int compareTo(StaffMember other) {
-        return 0;
+        int compareLoad = Integer.compare(this.caseLoad, other.caseLoad);
+        
+        if (compareLoad != 0) {
+            return compareLoad;
+        }
+        return this.staffId.compareTo(other.staffId);
     }
 
     @Override

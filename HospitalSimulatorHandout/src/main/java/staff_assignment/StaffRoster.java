@@ -1,5 +1,6 @@
 package staff_assignment;
 
+import java.util.NoSuchElementException;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -15,42 +16,126 @@ public class StaffRoster {
 
     // TODO: Add the staff member to the correct tier, and reject a duplicate staffId.
     public void addStaff(StaffMember staff) {
+        if (findById(staff.getStaffId()) != null) {
+            throw new IllegalArgumentException("Duplication");
+        }
+        tiers.computeIfAbsent(staff.getSeniority(), key -> new TreeSet<>()).add(staff);
     }
 
     // TODO: Pick the least-loaded staff member at or above "required", raise their load by 1, and return them.
     public StaffMember assign(Seniority required) {
-        return null;
+        StaffMember assignedStaff = null;
+        for (TreeSet<StaffMember> staffSet : tiers.tailMap(required, true).values()) {
+            if (staffSet.isEmpty()) {
+                continue;
+            }
+
+        StaffMember tempStaff = staffSet.first();
+        if (assignedStaff == null || tempStaff.getCaseLoad() < assignedStaff.getCaseLoad()) {
+            assignedStaff = tempStaff;
+        }
+    }
+
+        if (assignedStaff == null) {
+            throw new NoSuchElementException("No element");
+        }
+
+        changeLoad(assignedStaff, assignedStaff.getCaseLoad()+1);
+        return assignedStaff;
     }
 
     // TODO: Lower the staff member's load by 1 (never below 0) and keep the tree ordered.
     public void release(StaffMember staff) {
+        int newLoad;
+        
+        if (staff == null) {
+            return;
+        }
+
+        StaffMember staffMember = findById(staff.getStaffId());
+        if (staffMember == null) {
+            return;
+        }
+
+        if (staffMember.getCaseLoad()>0) {
+            newLoad = staffMember.getCaseLoad() - 1;
+        }
+        else {
+            return;
+        }
+
+        changeLoad(staffMember, newLoad);
     }
 
     // TODO: Return how many staff members are in the roster.
     public int size() {
-        return 0;
+        int total = 0;
+
+        for (TreeSet<StaffMember> staffSet : tiers.values()) {
+            total += staffSet.size();
+        }
+        return total;
     }
 
     // TODO: Print each tier, most senior first, listing its staff in order.
     public void displayRoster() {
+        Seniority[] levels = Seniority.values();
+        for (int i = levels.length - 1; i >= 0; i--) {
+            Seniority level = levels[i];
+            System.out.println(level + ":");
+            TreeSet<StaffMember> staffSet = tiers.get(level);
+            if (staffSet != null) {
+                for (StaffMember staff : staffSet) {
+                    System.out.println(" " +staff);
+                }
+            }
+        }
     }
 
     // TODO: Remove the member, set the new load, then add them back (the only safe way to change a load).
     private void changeLoad(StaffMember member, int newLoad) {
+        TreeSet<StaffMember> staffSet = tiers.get(member.getSeniority());
+
+        if (staffSet == null || !staffSet.remove(member)) {
+            throw new IllegalStateException();
+        }
+
+        member.setCaseLoad(newLoad);
+        staffSet.add(member);
     }
 
     // TODO: Call assign(), record the treatment in history with the chosen staffId, and return that staff member.
     public StaffMember assignTreatment(String patientID, String treatment, String timestamp, Seniority required) {
-        return null;
+        StaffMember assigned = assign(required);
+        history.addTreatment(patientID, treatment, timestamp, assigned.getStaffId());
+        return assigned;
     }
 
     // TODO: Pop the globally most recent treatment with your Week 3 undo, release whoever performed it, and return them (null if none).
     public StaffMember undoLastAssignment() {
-        return null;
+        TreatmentRecord record = history.undoLastAction();
+
+        if (record == null) {
+            return null;
+        }
+
+        StaffMember staffMember = findById(record.getPerformedBy());
+        if (staffMember != null) {
+            release(staffMember);
+        }
+
+        return staffMember;
     }
 
     // TODO: Return the staff member with this staffId, or null if they are not in the roster.
     private StaffMember findById(String staffId) {
+        for (TreeSet<StaffMember> staffSet : tiers.values()) {
+            for (StaffMember staff : staffSet) {
+                if (staff.getStaffId().equals(staffId)) {
+                    return staff;
+                }
+            }
+        }
         return null;
     }
 }

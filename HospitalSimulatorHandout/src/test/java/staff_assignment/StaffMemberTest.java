@@ -22,4 +22,11 @@ class StaffMemberTest {
         assertTrue(a.compareTo(b) < 0);
         assertTrue(b.compareTo(a) > 0);
     }
+
+    @Test
+    void equalLoadAndStaffIdCompareAsEqual() {
+        StaffMember staff1 = new StaffMember("S1", "First", Seniority.NURSE);
+        StaffMember staff2 = new StaffMember("S1", "Second", Seniority.NURSE);
+        assertEquals(0, staff1.compareTo(staff2));
+    }
 }

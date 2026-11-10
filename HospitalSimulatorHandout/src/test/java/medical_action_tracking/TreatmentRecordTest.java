@@ -26,4 +26,10 @@ class TreatmentRecordTest {
         assertEquals("S03", record.getPerformedBy());
         assertEquals("2026-09-27 09:15 | P001 | X-ray", record.toString());
     }
+
+    @Test
+    void treatmentRecordStoresPerformedBy() {
+        TreatmentRecord record = new TreatmentRecord("P001", "MRI", "12:00", "S01");
+        assertEquals("S01", record.getPerformedBy());
+    }
 }

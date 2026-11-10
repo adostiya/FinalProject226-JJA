@@ -28,26 +28,82 @@ class HeapPQ {
     }
 
     private void swap(int a, int b) {
-        
+        Patient patientCopy = heap[a];
+        heap[a] = heap[b];
+        heap[b] = patientCopy;
     }
 
     // TODO Round 1: insert p in the next open slot, then restore the max-heap.
     void enqueue(Patient p) {
+        if (lastIndex > heap.length) {
+            return;
+        }
+
+        lastIndex++;
+        heap[lastIndex] = p;
+
+        reheapUp(lastIndex);
     }
 
     // TODO Round 1: swap upward while a patient's severity is greater than its parent's.
     // Parent of i: (i - 1) / 2
     private void reheapUp(int i) {
+        while (i>0) {
+            int parentIndex = (i-1)/2;
+            if (heap[i].severity > heap[parentIndex].severity){
+                swap(i, parentIndex);
+                i = parentIndex;
+            }
+            else {
+                break;
+            }
+        }
     }
 
     // TODO Round 2: save the root, move the last patient to the root, shrink, and restore the heap.
     Patient dequeue() {
-        return null;
+        if (isEmpty()) {
+            return null;
+        }
+
+        Patient maxPatient = heap[0];
+
+        heap[0] = heap[lastIndex];
+        heap[lastIndex] = null;
+        lastIndex--;
+
+        if (lastIndex > 0) {
+            reheapDown(0);
+        }
+
+        return maxPatient;
     }
 
     // TODO Round 2: swap down with the larger child while the max-heap property is broken.
     // Children of i: 2 * i + 1 and 2 * i + 2
     private void reheapDown(int i) {
+        while (true) {
+            int leftChild = 2 * i + 1;
+            int rightChild = 2 * i + 2;
+            
+            int biggest = i;
+
+            if (leftChild <= lastIndex && heap[leftChild].severity > heap[biggest].severity) {
+                biggest = leftChild;
+            }
+
+            if (rightChild <= lastIndex && heap[rightChild].severity > heap[biggest].severity) {
+                biggest = rightChild;
+            }
+
+            if (biggest == i) {
+                break;
+            }
+
+            swap(i, biggest);
+
+            i = biggest;
+        }
     }
 
     @Override

@@ -89,4 +89,11 @@ class StaffRosterTest {
                 () -> roster.addStaff(new StaffMember("S01", "Imposter", Seniority.TECH)));
         assertEquals(5, roster.size());
     }
+
+    @Test
+    void assignWithEmptyRosterThrows() {
+        StaffRoster emptyRoster = new StaffRoster();
+        assertThrows(NoSuchElementException.class,
+                () -> emptyRoster.assign(Seniority.TECH));
+    }
 }
