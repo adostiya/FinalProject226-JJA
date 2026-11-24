@@ -1,0 +1,120 @@
+package Gui;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import java.awt.*;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
+/** Wireframe A: Operations Dashboard / Waiting Room. */
+public class WaitingRoomPanel extends JPanel {
+    private final UI.StatusSink status;
+    private final JLabel refreshed = UI.label("", Font.PLAIN, 11, UI.TEXT);
+
+    public WaitingRoomPanel(UI.StatusSink status) {
+        this.status = status;
+
+        JPanel content = new JPanel();
+        content.setOpaque(false);
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+
+        // header + last refreshed
+        JPanel head = new JPanel(new BorderLayout());
+        head.setOpaque(false);
+        head.add(UI.pageHeader("LIVE OPERATIONS", "Waiting Room", "Queue visibility across all triage lanes."), BorderLayout.WEST);
+        JPanel r = new JPanel(new GridLayout(2, 1));
+        r.setOpaque(false);
+        JLabel rl = UI.label("Last refreshed", Font.PLAIN, 10, UI.MUTED);
+        rl.setHorizontalAlignment(SwingConstants.RIGHT);
+        refreshed.setHorizontalAlignment(SwingConstants.RIGHT);
+        r.add(rl);
+        r.add(refreshed);
+        JPanel rWrap = new JPanel(new BorderLayout());
+        rWrap.setOpaque(false);
+        rWrap.add(r, BorderLayout.SOUTH);
+        head.add(rWrap, BorderLayout.EAST);
+        content.add(UI.left(head));
+        content.add(Box.createVerticalStrut(18));
+
+        // next to be served
+        UI.RoundedPanel banner = new UI.RoundedPanel(new Color(0xEEF3FF), new Color(0xD3E0FF), 14);
+        banner.setLayout(new BorderLayout(12, 0));
+        banner.setBorder(new EmptyBorder(12, 16, 12, 16));
+        banner.add(new UI.IconBox(UI.IconBox.PERSON, 34, Color.WHITE, UI.ACCENT), BorderLayout.WEST);
+        JPanel bt = new JPanel();
+        bt.setOpaque(false);
+        bt.setLayout(new BoxLayout(bt, BoxLayout.Y_AXIS));
+        bt.add(UI.left(UI.label("NEXT TO BE SERVED", Font.BOLD, 10, UI.ACCENT)));
+        bt.add(UI.left(UI.label("Visit V00004 \u00B7 Patient P00004 \u00B7 Lane 1", Font.BOLD, 12, UI.TEXT)));
+        banner.add(bt, BorderLayout.CENTER);
+        content.add(UI.left(banner));
+        content.add(Box.createVerticalStrut(16));
+
+        // 2x2 lane grid
+        JPanel lanes = new JPanel(new GridLayout(2, 2, 14, 14));
+        lanes.setOpaque(false);
+        lanes.add(lane("Lane 1", "Most urgent", new String[][]{
+                {"V00004", "P00004", "Maya Thompson", "Chest pain", "09:14"},
+                {"V00007", "P00007", "Liam Foster", "Difficulty breathing", "09:28"}}));
+        lanes.add(lane("Lane 2", "High priority", new String[][]{
+                {"V00003", "P00003", "Sofia Bennett", "Deep laceration", "08:52"},
+                {"V00008", "P00008", "Ethan Cole", "Severe abdominal pain", "09:41"}}));
+        lanes.add(lane("Lane 3", "Standard priority", new String[][]{
+                {"V00001", "P00001", "Noah Williams", "Sprained ankle", "08:31"},
+                {"V00006", "P00006", "Olivia Chen", "Persistent fever", "09:20"}}));
+        lanes.add(lane("Lane 4", "Least urgent", new String[][]{
+                {"V00002", "P00002", "Ava Martinez", "Minor burn", "08:46"},
+                {"V00005", "P00005", "James Okafor", "Prescription refill", "09:18"}}));
+        content.add(UI.left(lanes));
+        content.add(Box.createVerticalStrut(14));
+
+        // refresh button
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        btnRow.setOpaque(false);
+        JButton refresh = UI.secondaryButton("Refresh queues");
+        refresh.addActionListener(e -> {
+            stamp();
+            status.success("Waiting room refreshed.");
+        });
+        btnRow.add(refresh);
+        content.add(UI.left(btnRow));
+
+        stamp();
+        UI.asPage(this, content);
+    }
+
+    private void stamp() {
+        refreshed.setText("Today, " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
+    }
+
+    private JComponent lane(String title, String sub, String[][] data) {
+        UI.RoundedPanel card = UI.card(0);
+        card.setLayout(new BorderLayout());
+
+        JPanel head = new JPanel(new BorderLayout());
+        head.setOpaque(false);
+        head.setBorder(new EmptyBorder(12, 14, 10, 14));
+        JPanel t = new JPanel();
+        t.setOpaque(false);
+        t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));
+        t.add(UI.left(UI.label(title, Font.BOLD, 13, UI.TEXT)));
+        t.add(UI.left(UI.label(sub, Font.PLAIN, 10, UI.MUTED)));
+        head.add(t, BorderLayout.WEST);
+        JPanel pillWrap = new JPanel(new GridBagLayout());
+        pillWrap.setOpaque(false);
+        pillWrap.add(UI.pill(data.length + " waiting", new Color(0xF1F3F7), UI.MUTED, 10, 20));
+        head.add(pillWrap, BorderLayout.EAST);
+        card.add(head, BorderLayout.NORTH);
+
+        Object[][] rows = new Object[data.length][];
+        for (int i = 0; i < data.length; i++) {
+            String[] d = data[i];
+            rows[i] = new Object[]{UI.badge(String.valueOf(i + 1)),
+                    UI.label(d[0], Font.BOLD, 11, UI.TEXT), UI.label(d[1], Font.BOLD, 11, UI.TEXT),
+                    UI.label(d[2], Font.BOLD, 12, UI.TEXT), d[3], d[4]};
+        }
+        card.add(UI.grid(new String[]{"POSITION", "VISIT ID", "PATIENT ID", "NAME", "CHIEF COMPLAINT", "ARRIVAL"},
+                new double[]{0.6, 0.8, 0.9, 1.3, 1.7, 0.7}, rows), BorderLayout.CENTER);
+        return card;
+    }
+}
