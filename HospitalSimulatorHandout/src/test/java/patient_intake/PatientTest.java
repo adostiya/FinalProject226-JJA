@@ -12,7 +12,7 @@ public class PatientTest {
     void setUp() {
         // Create patient using new constructor
         testPatient = new Patient(
-            "P001",           // patientID
+            "P00001",           // patientID
             "John",           // firstName
             "Doe",            // lastName
             45,               // age
@@ -27,7 +27,7 @@ public class PatientTest {
     
     @Test
     void testPatientID() {
-        assertEquals("P001", testPatient.getPatientID(), "Patient ID should match");
+        assertEquals("P00001", testPatient.getPatientID(), "Patient ID should match");
     }
     
     @Test
@@ -131,13 +131,13 @@ public class PatientTest {
     
     @Test
     void testSetPatientID() {
-        testPatient.setPatientID("P999");
-        assertEquals("P999", testPatient.getPatientID(), "Patient ID should be updated");
+        testPatient.setPatientID("P00999");
+        assertEquals("P00999", testPatient.getPatientID(), "Patient ID should be updated");
     }
     
     void testPatientWithSingleName() {
         Patient patient = new Patient(
-            "P002", "Madonna", "", 50, "Back pain", 2, "Waiting", "Room102", 10, "INS54321"
+            "P00002", "Madonna", "", 50, "Back pain", 2, "Waiting", "Room102", 10, "INS54321"
         );
         assertEquals("Madonna", patient.getFirstName(), "First name should be Madonna");
         assertEquals("", patient.getLastName(), "Last name should be empty");
@@ -146,7 +146,7 @@ public class PatientTest {
     @Test
     void testToStringContainsPatientIdentity() {
         String result = testPatient.toString();
-        assertTrue(result.contains("P001"));
+        assertTrue(result.contains("P00001"));
         assertTrue(result.contains("John"));
     }
 }

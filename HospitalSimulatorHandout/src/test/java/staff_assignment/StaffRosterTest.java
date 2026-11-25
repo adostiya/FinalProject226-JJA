@@ -69,8 +69,8 @@ class StaffRosterTest {
 
     @Test
     void undoLastAssignmentReleasesPerformerOfGloballyMostRecentTreatment() {
-        StaffMember first = roster.assignTreatment("P1", "Sutures", "2026-10-15 09:00", Seniority.TECH);
-        StaffMember second = roster.assignTreatment("P2", "Dressing", "2026-10-15 09:05", Seniority.NURSE);
+        StaffMember first = roster.assignTreatment("P00001", "Sutures", "2026-10-15 09:00", Seniority.TECH);
+        StaffMember second = roster.assignTreatment("P00002", "Dressing", "2026-10-15 09:05", Seniority.NURSE);
         assertEquals(1, second.getCaseLoad());
         // The hospital-wide stack is LIFO, regardless of patient.
         assertSame(second, roster.undoLastAssignment());

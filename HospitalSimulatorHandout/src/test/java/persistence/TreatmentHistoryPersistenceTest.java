@@ -23,12 +23,12 @@ class TreatmentHistoryPersistenceTest {
         DatabaseManager database = new DatabaseManager(tempDir.resolve("test.db"));
         VisitRepository repository = new VisitRepository();
         PatientRegistry patients = new PatientRegistry();
-        patients.addPatient(new Patient("P001", "Mara", "Lindqvist", 34, "Ankle sprain", 4,
+        patients.addPatient(new Patient("P00001", "Mara", "Lindqvist", 34, "Ankle sprain", 4,
                 "Waiting", "Waiting Room", 8, "INS-10001"));
 
         TreatmentHistory history = new TreatmentHistory();
-        history.addTreatment("P001", "Initial assessment", "11:30");
-        history.addTreatment("P001", "Pain relief", "12:00", "00002");
+        history.addTreatment("P00001", "Initial assessment", "11:30");
+        history.addTreatment("P00001", "Pain relief", "12:00", "00002");
 
         try (Connection connection = database.openConnection()) {
             repository.saveAll(connection, history);

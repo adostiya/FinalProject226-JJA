@@ -1,5 +1,5 @@
 package Gui;
-//
+
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
@@ -14,11 +14,12 @@ public class MainFrame extends JFrame implements UI.StatusSink {
     private final JPanel body = new JPanel(cards);
     private final ArrayList<UI.UnderlineTab> tabs = new ArrayList<>();
     private final String[] names = {"Waiting Room", "Patient Intake", "Staff & Care", "Navigation", "History"};
+    private final WaitingRoomPanel waitingRoom;
 
     private final UI.Dot statusDot = new UI.Dot(UI.MUTED);
     private final JLabel statusText = UI.label("Ready.", Font.PLAIN, 12, UI.MUTED);
 
-    public MainFrame() {
+    public MainFrame(BrowserHospitalService hospital) {
         super("Northstar Medical \u2014 Emergency Operations");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1180, 780);
@@ -33,15 +34,21 @@ public class MainFrame extends JFrame implements UI.StatusSink {
         add(top, BorderLayout.NORTH);
 
         body.setBackground(UI.BG);
-        body.add(new WaitingRoomPanel(this), names[0]);
-        body.add(new IntakePanel(this), names[1]);
+        waitingRoom = new WaitingRoomPanel(this, hospital);
+        body.add(waitingRoom, names[0]);
+        body.add(new IntakePanel(this, hospital, this::refreshWaitingRoom), names[1]);
         body.add(new StaffCarePanel(this), names[2]);
-        body.add(new NavigationPanel(this), names[3]);
+        body.add(new NavigationPanel(this, hospital), names[3]);
         body.add(new HistoryPersistencePanel(this), names[4]);
         add(body, BorderLayout.CENTER);
 
         add(buildStatusBar(), BorderLayout.SOUTH);
         select(names[0]);
+        success(hospital.getLayoutSummary());
+    }
+
+    private void refreshWaitingRoom() {
+        waitingRoom.refresh();
     }
 
     private JComponent buildHeader() {
@@ -118,6 +125,6 @@ public class MainFrame extends JFrame implements UI.StatusSink {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+        App.main(args);
     }
 }

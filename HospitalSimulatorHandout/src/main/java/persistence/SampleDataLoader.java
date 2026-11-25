@@ -14,25 +14,25 @@ public final class SampleDataLoader {
 
     public static HospitalSnapshot build(LayoutData layout) {
         PatientRegistry patients = new PatientRegistry();
-        addPatient(patients, "P001", "Mara", "Lindqvist", 34, "Ankle sprain", 4, "Waiting", "Waiting Room", 8,
+        addPatient(patients, "P00001", "Mara", "Lindqvist", 34, "Ankle sprain", 4, "Waiting", "Waiting Room", 8,
                 "INS-10001", 10);
-        addPatient(patients, "P002", "Jonas", "Okafor", 61, "Chest tightness", 2, "Waiting", "Triage", 9,
+        addPatient(patients, "P00002", "Jonas", "Okafor", 61, "Chest tightness", 2, "Waiting", "Triage", 9,
                 "INS-10002", 25);
-        addPatient(patients, "P003", "Priya", "Natarajan", 8, "High fever", 3, "Waiting", "Waiting Room", 9,
+        addPatient(patients, "P00003", "Priya", "Natarajan", 8, "High fever", 3, "Waiting", "Waiting Room", 9,
                 "INS-10003", 15);
-        addPatient(patients, "P004", "Tobias", "Brandt", 47, "Severe bleeding", 1, "Waiting", "Triage", 10,
+        addPatient(patients, "P00004", "Tobias", "Brandt", 47, "Severe bleeding", 1, "Waiting", "Triage", 10,
                 "INS-10004", 40);
-        addPatient(patients, "P005", "Elena", "Marchetti", 72, "Shortness of breath", 1, "Waiting", "Triage", 10,
+        addPatient(patients, "P00005", "Elena", "Marchetti", 72, "Shortness of breath", 1, "Waiting", "Triage", 10,
                 "INS-10005", 35);
-        addPatient(patients, "P006", "Kwame", "Asante", 29, "Migraine", 3, "In Treatment", "Treatment Room 1", 7,
+        addPatient(patients, "P00006", "Kwame", "Asante", 29, "Migraine", 3, "In Treatment", "Treatment Room 1", 7,
                 "INS-10006", 20);
-        addPatient(patients, "P007", "Sofia", "Hartmann", 55, "Abdominal pain", 2, "In Treatment",
+        addPatient(patients, "P00007", "Sofia", "Hartmann", 55, "Abdominal pain", 2, "In Treatment",
                 "Treatment Room 2", 8, "INS-10007", 30);
-        addPatient(patients, "P008", "Liam", "Fitzgerald", 19, "Wrist fracture", 3, "Imaging", "Radiology", 8,
+        addPatient(patients, "P00008", "Liam", "Fitzgerald", 19, "Wrist fracture", 3, "Imaging", "Radiology", 8,
                 "INS-10008", 20);
 
         EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
-        String[] waitingIds = {"P004", "P005", "P002", "P003", "P001"};
+        String[] waitingIds = {"P00004", "P00005", "P00002", "P00003", "P00001"};
         for (String id : waitingIds) {
             waitingRoom.addPatient(patients.getPatientByID(id));
         }
@@ -45,11 +45,11 @@ public final class SampleDataLoader {
         roster.addStaff(new StaffMember("00005", "Victor Almeida", Seniority.ATTENDING, 0));
 
         TreatmentHistory history = new TreatmentHistory();
-        history.addTreatment("P006", "Initial assessment", "07:15", "00002");
-        history.addTreatment("P007", "Vital signs check", "08:05", "00004");
-        history.addTreatment("P008", "X-ray ordered", "08:30", "00002");
-        history.addTreatment("P007", "ECG recorded", "08:40", "00004");
-        history.addTreatment("P006", "Pain relief", "12:00", "00002");
+        history.addTreatment("P00006", "Initial assessment", "07:15", "00002");
+        history.addTreatment("P00007", "Vital signs check", "08:05", "00004");
+        history.addTreatment("P00008", "X-ray ordered", "08:30", "00002");
+        history.addTreatment("P00007", "ECG recorded", "08:40", "00004");
+        history.addTreatment("P00006", "Pain relief", "12:00", "00002");
 
         return new HospitalSnapshot(patients, waitingRoom, roster, history, layout);
     }

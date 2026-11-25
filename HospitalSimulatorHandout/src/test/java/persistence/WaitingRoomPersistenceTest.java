@@ -29,7 +29,7 @@ class WaitingRoomPersistenceTest {
         WaitingRoomRepository repository = new WaitingRoomRepository();
         PatientRegistry registry = new PatientRegistry();
         EmergencyWaitingRoom room = new EmergencyWaitingRoom();
-        Patient[] arrivals = {patient("P001", 4), patient("P002", 2), patient("P003", 2), patient("P004", 1)};
+        Patient[] arrivals = {patient("P00001", 4), patient("P00002", 2), patient("P00003", 2), patient("P00004", 1)};
         for (Patient arrival : arrivals) {
             registry.addPatient(arrival);
             room.addPatient(arrival);
@@ -47,7 +47,7 @@ class WaitingRoomPersistenceTest {
         for (Patient waiting : loaded.getWaitingPatients()) {
             ids.add(waiting.getPatientID());
         }
-        assertEquals(Arrays.asList("P004", "P002", "P003", "P001"), ids);
-        assertEquals("P004", loaded.nextPatient().getPatientID());
+        assertEquals(Arrays.asList("P00004", "P00002", "P00003", "P00001"), ids);
+        assertEquals("P00004", loaded.nextPatient().getPatientID());
     }
 }

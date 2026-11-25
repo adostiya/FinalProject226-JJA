@@ -1,8 +1,9 @@
 package Gui;
-//
+
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.util.Map;
 
 /** Wireframe D: Hospital Navigation. */
 public class NavigationPanel extends JPanel {
@@ -12,14 +13,16 @@ public class NavigationPanel extends JPanel {
             "Cafeteria", "Storage Annex"};
 
     private final UI.StatusSink status;
+    private final BrowserHospitalService hospital;
     private final JComboBox<String> visit = UI.combo(new String[]{
             "V00004 \u00B7 Maya Thompson", "V00007 \u00B7 Liam Foster", "V00003 \u00B7 Sofia Bennett"});
     private final JComboBox<String> start = UI.combo(LOCATIONS);
     private final JComboBox<String> dest = UI.combo(LOCATIONS);
     private final JTextArea route = new JTextArea(PROMPT);
 
-    public NavigationPanel(UI.StatusSink status) {
+    public NavigationPanel(UI.StatusSink status, BrowserHospitalService hospital) {
         this.status = status;
+        this.hospital = hospital;
 
         JPanel content = new JPanel();
         content.setOpaque(false);
@@ -112,20 +115,16 @@ public class NavigationPanel extends JPanel {
         return card;
     }
 
-    /** Wireframe-only stub: the real version will call HospitalService.findRoute(...). */
     private void findRoute() {
         if (start.getSelectedIndex() <= 0 || dest.getSelectedIndex() <= 0) { route.setText(PROMPT); return; }
         String s = (String) start.getSelectedItem(), d = (String) dest.getSelectedItem();
-        if (s.equals(d)) { route.setText("You are already at " + s + ". Total weight: 0."); return; }
-        if (s.equals("Storage Annex") || d.equals("Storage Annex")) {
-            route.setText("No route exists from " + s + " to " + d + ".");
-            return;
+        try {
+            String result = hospital.perform("route", Map.of("start", s, "destination", d));
+            route.setText(result);
+            status.success(result);
+        } catch (Exception exception) {
+            route.setText(exception.getMessage());
+            status.error(exception.getMessage());
         }
-        if (s.equals("Entrance") && d.equals("Radiology")) {
-            route.setText("Route found: Entrance \u2192 Waiting Room \u2192 Triage \u2192 Elevator Lobby \u2192 Radiology. Total weight: 18.");
-            status.success("Route found. Total weight: 18.");
-            return;
-        }
-        route.setText("(Wireframe) A route from " + s + " to " + d + " will be shown here once DijkstraRouter is connected.");
     }
 }

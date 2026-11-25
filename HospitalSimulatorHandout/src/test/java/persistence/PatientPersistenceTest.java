@@ -21,11 +21,11 @@ class PatientPersistenceTest {
         DatabaseManager database = new DatabaseManager(tempDir.resolve("test.db"));
         PatientRepository repository = new PatientRepository();
         PatientRegistry registry = new PatientRegistry();
-        Patient first = new Patient("P001", "Mara", "Lindqvist", 34, "Ankle sprain", 4,
+        Patient first = new Patient("P00001", "Mara", "Lindqvist", 34, "Ankle sprain", 4,
                 "Waiting", "Waiting Room", 8, "INS-10001");
         first.setServiceMinutes(10);
         registry.addPatient(first);
-        registry.addPatient(new Patient("P002", "Jonas", "Okafor", 61, "Chest tightness", 2,
+        registry.addPatient(new Patient("P00002", "Jonas", "Okafor", 61, "Chest tightness", 2,
                 "Waiting", "Triage", 9, "INS-10002"));
 
         try (Connection connection = database.openConnection()) {
@@ -37,7 +37,7 @@ class PatientPersistenceTest {
         }
 
         assertEquals(2, loaded.getPatientRegistry().length);
-        Patient back = loaded.getPatientByID("P001");
+        Patient back = loaded.getPatientByID("P00001");
         assertEquals("Mara", back.getFirstName());
         assertEquals("Ankle sprain", back.getChiefComplaint());
         assertEquals(4, back.getTriageLevel());

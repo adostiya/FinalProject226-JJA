@@ -5,11 +5,13 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.Scanner;
 
+import service.PatientRegistry;
+
 public class Main {
 
     public static void main(String[] args) {
 
-        String filePath = "src/main/java/patient_intake/patients.csv";
+        String filePath = "src/main/java/model/patients.csv";
         PatientRegistry patients = new PatientRegistry();
 
         try (Scanner fileReader = new Scanner(new File(filePath))) {

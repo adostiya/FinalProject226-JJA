@@ -13,7 +13,7 @@ public class StudentAdditionalTests {
     void setUp() {
         registry = new PatientRegistry();
         testPatient = new Patient(
-            "P001", "John", "Doe", 45, "Chest pain", 3, "Waiting", "Room101", 14, "INS12345"
+            "P00001", "John", "Doe", 45, "Chest pain", 3, "Waiting", "Room101", 14, "INS12345"
         );
     }
 
@@ -53,7 +53,7 @@ public class StudentAdditionalTests {
         Patient removed = registry.removePatient(0);
         
         assertNotNull(removed, "Should not be null");
-        assertEquals("P001", removed.getPatientID(), "Should be P001");
+        assertEquals("P00001", removed.getPatientID(), "Should be P00001");
         assertEquals(0, registry.getPatientRegistry().length, "Should be 0");
     }
 

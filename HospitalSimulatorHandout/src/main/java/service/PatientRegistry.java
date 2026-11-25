@@ -1,5 +1,5 @@
 
-package hospital.service;
+package service;
 
 import java.util.Arrays;
 

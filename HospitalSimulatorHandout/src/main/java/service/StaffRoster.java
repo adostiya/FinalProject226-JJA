@@ -6,7 +6,7 @@ import java.util.TreeSet;
 
 import model.Seniority;
 import model.StaffMember;
-import model.TreatmentRecord;
+import structures.TreatmentRecord;
 
 public class StaffRoster {
 
@@ -188,7 +188,7 @@ public class StaffRoster {
             return null;
         }
 
-        StaffMember staffMember = findById(record.getStaffId());
+        StaffMember staffMember = findById(record.getPerformedBy());
 
         if (staffMember != null) {
             release(staffMember);
@@ -201,7 +201,7 @@ public class StaffRoster {
      * Finds a staff member by ID.
      * Returns null if the ID is not in the roster.
      */
-    private StaffMember findById(String staffId) {
+    StaffMember findById(String staffId) {
         if (staffId == null) {
             return null;
         }

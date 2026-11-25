@@ -1,7 +1,8 @@
 package service;
 
 import model.StaffMember;
-import model.TreatmentRecord;
+import model.Seniority;
+import structures.TreatmentRecord;
 
 public class AssignmentService {
 

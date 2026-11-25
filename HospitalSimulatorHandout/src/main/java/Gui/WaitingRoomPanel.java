@@ -1,18 +1,22 @@
 package Gui;
-//
+
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Wireframe A: Operations Dashboard / Waiting Room. */
 public class WaitingRoomPanel extends JPanel {
-    private final UI.StatusSink status;
+    private final BrowserHospitalService hospital;
     private final JLabel refreshed = UI.label("", Font.PLAIN, 11, UI.TEXT);
+    private final JLabel nextPatient = UI.label("", Font.BOLD, 12, UI.TEXT);
+    private final JPanel lanes = new JPanel(new GridLayout(2, 2, 14, 14));
 
-    public WaitingRoomPanel(UI.StatusSink status) {
-        this.status = status;
+    public WaitingRoomPanel(UI.StatusSink status, BrowserHospitalService hospital) {
+        this.hospital = hospital;
 
         JPanel content = new JPanel();
         content.setOpaque(false);
@@ -45,26 +49,13 @@ public class WaitingRoomPanel extends JPanel {
         bt.setOpaque(false);
         bt.setLayout(new BoxLayout(bt, BoxLayout.Y_AXIS));
         bt.add(UI.left(UI.label("NEXT TO BE SERVED", Font.BOLD, 10, UI.ACCENT)));
-        bt.add(UI.left(UI.label("Visit V00004 \u00B7 Patient P00004 \u00B7 Lane 1", Font.BOLD, 12, UI.TEXT)));
+        bt.add(UI.left(nextPatient));
         banner.add(bt, BorderLayout.CENTER);
         content.add(UI.left(banner));
         content.add(Box.createVerticalStrut(16));
 
         // 2x2 lane grid
-        JPanel lanes = new JPanel(new GridLayout(2, 2, 14, 14));
         lanes.setOpaque(false);
-        lanes.add(lane("Lane 1", "Most urgent", new String[][]{
-                {"V00004", "P00004", "Maya Thompson", "Chest pain", "09:14"},
-                {"V00007", "P00007", "Liam Foster", "Difficulty breathing", "09:28"}}));
-        lanes.add(lane("Lane 2", "High priority", new String[][]{
-                {"V00003", "P00003", "Sofia Bennett", "Deep laceration", "08:52"},
-                {"V00008", "P00008", "Ethan Cole", "Severe abdominal pain", "09:41"}}));
-        lanes.add(lane("Lane 3", "Standard priority", new String[][]{
-                {"V00001", "P00001", "Noah Williams", "Sprained ankle", "08:31"},
-                {"V00006", "P00006", "Olivia Chen", "Persistent fever", "09:20"}}));
-        lanes.add(lane("Lane 4", "Least urgent", new String[][]{
-                {"V00002", "P00002", "Ava Martinez", "Minor burn", "08:46"},
-                {"V00005", "P00005", "James Okafor", "Prescription refill", "09:18"}}));
         content.add(UI.left(lanes));
         content.add(Box.createVerticalStrut(14));
 
@@ -73,14 +64,39 @@ public class WaitingRoomPanel extends JPanel {
         btnRow.setOpaque(false);
         JButton refresh = UI.secondaryButton("Refresh queues");
         refresh.addActionListener(e -> {
-            stamp();
+            refresh();
             status.success("Waiting room refreshed.");
         });
         btnRow.add(refresh);
         content.add(UI.left(btnRow));
 
-        stamp();
+        refresh();
         UI.asPage(this, content);
+    }
+
+    public void refresh() {
+        List<BrowserHospitalService.WaitingPatient> waiting = hospital.getWaitingPatients();
+        if (waiting.isEmpty()) {
+            nextPatient.setText("No patients are waiting.");
+        } else {
+            BrowserHospitalService.WaitingPatient first = waiting.get(0);
+            nextPatient.setText(first.id() + " \u00B7 " + first.name() + " \u00B7 Lane " + first.triageLevel());
+        }
+        lanes.removeAll();
+        String[] descriptions = {"Most urgent", "High priority", "Standard priority", "Least urgent"};
+        for (int level = 1; level <= 4; level++) {
+            List<String[]> rows = new ArrayList<>();
+            for (BrowserHospitalService.WaitingPatient patient : waiting) {
+                if (patient.triageLevel() == level) {
+                    rows.add(new String[]{patient.id(), patient.name(), patient.complaint(),
+                            String.format("%02d:00", patient.arrivalHour())});
+                }
+            }
+            lanes.add(lane("Lane " + level, descriptions[level - 1], rows.toArray(new String[0][])));
+        }
+        stamp();
+        lanes.revalidate();
+        lanes.repaint();
     }
 
     private void stamp() {
@@ -110,11 +126,11 @@ public class WaitingRoomPanel extends JPanel {
         for (int i = 0; i < data.length; i++) {
             String[] d = data[i];
             rows[i] = new Object[]{UI.badge(String.valueOf(i + 1)),
-                    UI.label(d[0], Font.BOLD, 11, UI.TEXT), UI.label(d[1], Font.BOLD, 11, UI.TEXT),
-                    UI.label(d[2], Font.BOLD, 12, UI.TEXT), d[3], d[4]};
+                UI.label(d[0], Font.BOLD, 11, UI.TEXT), UI.label(d[1], Font.BOLD, 12, UI.TEXT),
+                d[2], d[3]};
         }
-        card.add(UI.grid(new String[]{"POSITION", "VISIT ID", "PATIENT ID", "NAME", "CHIEF COMPLAINT", "ARRIVAL"},
-                new double[]{0.6, 0.8, 0.9, 1.3, 1.7, 0.7}, rows), BorderLayout.CENTER);
+        card.add(UI.grid(new String[]{"POSITION", "PATIENT ID", "NAME", "CHIEF COMPLAINT", "ARRIVAL"},
+            new double[]{0.6, 0.9, 1.3, 1.7, 0.7}, rows), BorderLayout.CENTER);
         return card;
     }
 }

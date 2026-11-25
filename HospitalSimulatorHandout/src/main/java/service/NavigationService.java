@@ -1,3 +1,9 @@
+package service;
+
+import java.util.List;
+
+import structures.Graph;
+
 public class NavigationService {
 
     private Graph<String> hospitalMap;

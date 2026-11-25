@@ -33,12 +33,12 @@ class PersistenceServiceTest {
         assertEquals(5, initialLoad.getCareRecordCount());
 
         HospitalSnapshot snapshot = service.getSnapshot();
-        snapshot.getPatients().getPatientByID("P001").setPatientID("invalid");
+        snapshot.getPatients().getPatientByID("P00001").setPatientID("invalid");
         OperationResult failedSave = service.saveData();
         assertFalse(failedSave.isSuccess());
 
         OperationResult reload = service.loadSavedData();
         assertTrue(reload.isSuccess(), reload.getMessage());
-        assertEquals("P001", service.getSnapshot().getPatients().getPatientByID("P001").getPatientID());
+        assertEquals("P00001", service.getSnapshot().getPatients().getPatientByID("P00001").getPatientID());
     }
 }

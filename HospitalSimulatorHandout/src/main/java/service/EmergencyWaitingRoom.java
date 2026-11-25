@@ -2,6 +2,7 @@
 package service;
 
 import model.Patient;
+import structures.LinkedQueue;
 
 public class EmergencyWaitingRoom {
 

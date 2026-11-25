@@ -1,12 +1,15 @@
 package Gui;
-//
+
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.util.Map;
 
 /** Wireframe B: Patient Intake & Search. Sub-tab 1 = registration form, sub-tab 2 = SearchPanel. */
 public class IntakePanel extends JPanel {
     private final UI.StatusSink status;
+    private final BrowserHospitalService hospital;
+    private final Runnable onRegistered;
 
     private final UI.HintField patientId = UI.field("", "e.g. P00009");
     private final UI.HintField age = UI.field("", "0\u2013120");
@@ -17,8 +20,10 @@ public class IntakePanel extends JPanel {
     private final JComboBox<String> triage = UI.combo(new String[]{
             "1 \u2014 most urgent", "2 \u2014 high priority", "3 \u2014 standard priority", "4 \u2014 least urgent"});
 
-    public IntakePanel(UI.StatusSink status) {
+    public IntakePanel(UI.StatusSink status, BrowserHospitalService hospital, Runnable onRegistered) {
         this.status = status;
+        this.hospital = hospital;
+        this.onRegistered = onRegistered;
 
         JPanel content = new JPanel();
         content.setOpaque(false);
@@ -103,7 +108,6 @@ public class IntakePanel extends JPanel {
         form.add(UI.labeled(label, input), gc);
     }
 
-    /** Wireframe-only stub: the real version will call HospitalService. */
     private void register() {
         String id = patientId.getText().trim();
         if (id.isEmpty() || age.getText().trim().isEmpty() || firstName.getText().trim().isEmpty()
@@ -117,9 +121,20 @@ public class IntakePanel extends JPanel {
         catch (NumberFormatException ex) { status.error("Age must be a whole number from 0 to 120."); return; }
         if (a < 0 || a > 120) { status.error("Age must be a whole number from 0 to 120."); return; }
         if (!id.matches("P\\d{5}")) { status.error("Patient ID must be P followed by 5 digits."); return; }
-        status.success("Registered patient " + id + " as visit V" + id.substring(1)
-                + " in triage lane " + (triage.getSelectedIndex() + 1) + ".");
-        clear();
+        try {
+            String message = hospital.perform("register", Map.of(
+                "id", id,
+                "first", firstName.getText().trim(),
+                "last", lastName.getText().trim(),
+                "age", age.getText().trim(),
+                "complaint", complaint.getText().trim(),
+                "triage", String.valueOf(triage.getSelectedIndex() + 1)));
+            onRegistered.run();
+            status.success(message);
+            clear();
+        } catch (Exception exception) {
+            status.error(exception.getMessage());
+        }
     }
 
     private void clear() {

@@ -9,9 +9,9 @@ class EmergencyWaitingRoomTest {
     @Test
     void servesHighestUrgencyLaneFirstAndPreservesFifoWithinLane() {
         EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
-        Patient levelThree = patient("P003", 3);
-        Patient firstLevelOne = patient("P001", 1);
-        Patient secondLevelOne = patient("P002", 1);
+        Patient levelThree = patient("P00003", 3);
+        Patient firstLevelOne = patient("P00001", 1);
+        Patient secondLevelOne = patient("P00002", 1);
 
         assertTrue(waitingRoom.addPatient(levelThree));
         assertTrue(waitingRoom.addPatient(firstLevelOne));
@@ -27,8 +27,8 @@ class EmergencyWaitingRoomTest {
     @Test
     void reportsCombinedSizeAcrossLanes() {
         EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
-        waitingRoom.addPatient(patient("P001", 1));
-        waitingRoom.addPatient(patient("P002", 4));
+        waitingRoom.addPatient(patient("P00001", 1));
+        waitingRoom.addPatient(patient("P00002", 4));
 
         assertEquals(2, waitingRoom.size());
         assertFalse(waitingRoom.isEmpty());
@@ -41,7 +41,7 @@ class EmergencyWaitingRoomTest {
         EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
 
         assertFalse(waitingRoom.addPatient(null));
-        assertFalse(waitingRoom.addPatient(patient("P999", 5)));
+        assertFalse(waitingRoom.addPatient(patient("P00999", 5)));
         assertEquals(0, waitingRoom.size());
         assertTrue(waitingRoom.isEmpty());
     }

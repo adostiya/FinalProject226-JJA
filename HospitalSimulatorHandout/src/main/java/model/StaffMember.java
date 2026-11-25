@@ -15,9 +15,6 @@ public class StaffMember implements Comparable<StaffMember> {
         this.caseLoad = 0;
     }
 
-<<<<<<< HEAD:HospitalSimulatorHandout/src/main/java/model/StaffMember.java
-    // Getters
-=======
     public StaffMember(String staffId, String name, Seniority seniority, int caseLoad) {
         this(staffId, name, seniority);
         if (caseLoad < 0) {
@@ -25,7 +22,6 @@ public class StaffMember implements Comparable<StaffMember> {
         }
         this.caseLoad = caseLoad;
     }
->>>>>>> origin/persistence:HospitalSimulatorHandout/src/main/java/staff_assignment/StaffMember.java
 
     public String getStaffId() {
         return staffId;

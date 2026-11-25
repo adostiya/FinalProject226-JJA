@@ -6,7 +6,7 @@ import patient_intake.Patient;
 import staff_assignment.StaffMember;
 
 public final class Validation {
-    private static final Pattern PATIENT_ID = Pattern.compile("P\\d+");
+    private static final Pattern PATIENT_ID = Pattern.compile("P\\d{5}");
     private static final Pattern STAFF_ID = Pattern.compile("\\d{5}");
     private static final Pattern TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
 
@@ -20,7 +20,7 @@ public final class Validation {
     public static void patient(Patient patient) throws PersistenceException {
         String id = patient.getPatientID();
         if (isBlank(id) || !PATIENT_ID.matcher(id).matches()) {
-            throw new PersistenceException("Patient ID must look like P001 but was \"" + id + "\".");
+            throw new PersistenceException("Patient ID must be P followed by exactly 5 digits but was \"" + id + "\".");
         }
         if (isBlank(patient.getFirstName())) {
             throw new PersistenceException("Patient " + id + ": first name must not be empty.");

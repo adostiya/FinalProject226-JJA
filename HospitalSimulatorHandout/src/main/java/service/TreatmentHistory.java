@@ -1,7 +1,7 @@
-package hospital.service;
+package service;
 
-import model.TreatmentRecord;
 import structures.LinkedStack;
+import structures.TreatmentRecord;
 
 public class TreatmentHistory {
 
