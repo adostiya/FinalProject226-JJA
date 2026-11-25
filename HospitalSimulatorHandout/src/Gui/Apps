@@ -1,0 +1,28 @@
+package Gui;
+
+import Gui.service.Services;
+import Gui.service.StubServices;
+
+import javax.swing.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/** Application entry point. */
+public final class App {
+    private App() {}
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            // Repository-relative path: run the app from the project root.
+            Path layout = Paths.get("data", "hospital-layout.csv");
+
+            // TODO: replace StubServices with the real adapters once Jackson's, Justin's and Abkadyr's classes exist.
+            Services services = StubServices.create(layout);
+
+            String graphError = services.reloadGraph();   // null when the layout loaded
+            MainFrame frame = new MainFrame(services);
+            frame.setVisible(true);
+            if (graphError != null) frame.error(graphError);
+        });
+    }
+}
