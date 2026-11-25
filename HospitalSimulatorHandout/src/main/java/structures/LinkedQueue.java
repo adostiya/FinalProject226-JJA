@@ -1,5 +1,8 @@
 package structures;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class LinkedQueue<T> {
     private class Node {
         private T data;
@@ -102,6 +105,16 @@ public class LinkedQueue<T> {
         }
 
         appendNodesRecursively(current.next, result);
+    }
+
+    public List<T> toList() {
+        List<T> items = new ArrayList<T>();
+        Node current = front;
+        while (current != null) {
+            items.add(current.data);
+            current = current.next;
+        }
+        return items;
     }
 
     // Add a recursive method that counts the nodes in a queue and 

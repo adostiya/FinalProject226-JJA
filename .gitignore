@@ -1,1 +1,6 @@
 target/
+/HospitalSimulatorHandout/data/hospital.db
+/HospitalSimulatorHandout/data/live/
+.idea/
+.vscode/
+*.iml

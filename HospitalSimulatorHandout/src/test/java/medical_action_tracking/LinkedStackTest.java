@@ -2,6 +2,8 @@ package medical_action_tracking;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class LinkedStackTest {
@@ -34,5 +36,15 @@ class LinkedStackTest {
         LinkedStack<String> stack = new LinkedStack<>();
 
         assertThrows(IllegalArgumentException.class, () -> stack.push(null));
+    }
+
+    @Test
+    void toListReturnsNewestFirst() {
+        LinkedStack<String> stack = new LinkedStack<>();
+        stack.push("first");
+        stack.push("second");
+        stack.push("third");
+
+        assertEquals(Arrays.asList("third", "second", "first"), stack.toList());
     }
 }
