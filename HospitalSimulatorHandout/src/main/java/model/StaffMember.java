@@ -1,6 +1,8 @@
-package staff_assignment;
+
+package model;
 
 public class StaffMember implements Comparable<StaffMember> {
+
     private final String staffId;
     private final String name;
     private final Seniority seniority;
@@ -12,6 +14,8 @@ public class StaffMember implements Comparable<StaffMember> {
         this.seniority = seniority;
         this.caseLoad = 0;
     }
+
+    // Getters
 
     public String getStaffId() {
         return staffId;
@@ -29,24 +33,32 @@ public class StaffMember implements Comparable<StaffMember> {
         return caseLoad;
     }
 
-    // Package-private so only StaffRoster can change the load (see "Updating a Load" in the assignment).
-    void setCaseLoad(int caseLoad) {
-        this.caseLoad = caseLoad;
+    // Update staff workload
+
+    public void setCaseLoad(int caseLoad) {
+        if (caseLoad >= 0) {
+            this.caseLoad = caseLoad;
+        }
     }
 
-    // TODO: Order by caseLoad (lowest first), then by staffId to break ties.
+    // Compare staff by workload, then staff ID
+
     @Override
     public int compareTo(StaffMember other) {
         int compareLoad = Integer.compare(this.caseLoad, other.caseLoad);
-        
+
         if (compareLoad != 0) {
             return compareLoad;
         }
+
         return this.staffId.compareTo(other.staffId);
     }
 
+    // Display staff information
+
     @Override
     public String toString() {
-        return name + " (" + staffId + ", " + seniority + ", load " + caseLoad + ")";
+        return name + " (" + staffId + ", " + seniority +
+                ", load " + caseLoad + ")";
     }
 }

@@ -1,4 +1,4 @@
-package medical_action_tracking;
+package structures;
 
 public class TreatmentRecord {
     private String patientID;
