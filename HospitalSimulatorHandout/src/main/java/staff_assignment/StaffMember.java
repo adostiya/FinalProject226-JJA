@@ -13,6 +13,14 @@ public class StaffMember implements Comparable<StaffMember> {
         this.caseLoad = 0;
     }
 
+    public StaffMember(String staffId, String name, Seniority seniority, int caseLoad) {
+        this(staffId, name, seniority);
+        if (caseLoad < 0) {
+            throw new IllegalArgumentException("caseLoad must not be negative");
+        }
+        this.caseLoad = caseLoad;
+    }
+
     public String getStaffId() {
         return staffId;
     }

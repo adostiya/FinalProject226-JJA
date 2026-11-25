@@ -1,0 +1,29 @@
+recordType,locationA,locationB,weight
+LOCATION,Entrance,,
+LOCATION,Registration,,
+LOCATION,Waiting Room,,
+LOCATION,Triage,,
+LOCATION,Treatment Room 1,,
+LOCATION,Treatment Room 2,,
+LOCATION,Radiology,,
+LOCATION,Laboratory,,
+LOCATION,Pharmacy,,
+LOCATION,Elevator Lobby,,
+LOCATION,Cafeteria,,
+LOCATION,Storage Annex,,
+EDGE,Entrance,Registration,4
+EDGE,Entrance,Waiting Room,6
+EDGE,Registration,Waiting Room,3
+EDGE,Registration,Triage,10
+EDGE,Waiting Room,Triage,5
+EDGE,Triage,Treatment Room 1,4
+EDGE,Triage,Treatment Room 2,6
+EDGE,Treatment Room 1,Radiology,7
+EDGE,Treatment Room 2,Radiology,3
+EDGE,Treatment Room 2,Laboratory,5
+EDGE,Triage,Elevator Lobby,3
+EDGE,Elevator Lobby,Radiology,4
+EDGE,Elevator Lobby,Pharmacy,8
+EDGE,Laboratory,Pharmacy,6
+EDGE,Entrance,Cafeteria,9
+EDGE,Cafeteria,Pharmacy,7

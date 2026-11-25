@@ -1,5 +1,7 @@
 package medical_action_tracking;
 
+import java.util.List;
+
 public class TreatmentHistory {
     private LinkedStack<TreatmentRecord> allRecords;
 
@@ -34,5 +36,9 @@ public class TreatmentHistory {
     public String displayHistory() {
         // TODO: Use the stack's top-to-bottom string representation.
         return allRecords.toString();
+    }
+
+    public List<TreatmentRecord> getRecordsNewestFirst() {
+        return allRecords.toList();
     }
 }
