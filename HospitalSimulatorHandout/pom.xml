@@ -17,6 +17,22 @@
     </properties>
 
     <dependencies>
+
+<!-- SQLite database support -->
+<dependency>
+    <groupId>org.xerial</groupId>
+    <artifactId>sqlite-jdbc</artifactId>
+    <version>3.54.1.0</version>
+</dependency>
+
+<!-- Apache Commons CSV support -->
+<dependency>
+    <groupId>org.apache.commons</groupId>
+    <artifactId>commons-csv</artifactId>
+    <version>1.14.1</version>
+</dependency>
+
+
         <!-- JUnit 5 Jupiter API for writing tests -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
