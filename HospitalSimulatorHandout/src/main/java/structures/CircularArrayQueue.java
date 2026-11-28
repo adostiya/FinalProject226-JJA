@@ -1,7 +1,7 @@
 //Implement a second queue representation, such as a circular array,
 //and compare its operations and tradeoffs with the linked queue.
 
-package medical_action_tracking;
+package structures;
 
 public class CircularArrayQueue<T> {
     private T[] data;

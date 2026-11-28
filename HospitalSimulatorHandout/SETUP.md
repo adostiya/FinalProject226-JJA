@@ -1,0 +1,46 @@
+# Setup
+
+## Prerequisites
+
+- JDK 17 or newer (`java -version`)
+- Maven 3.9 or newer (`mvn -version`)
+- Git
+
+## Build and test
+
+Run every command from `HospitalSimulatorHandout/`, the directory containing `pom.xml`:
+
+```bash
+mvn clean compile
+mvn clean test
+```
+
+## Run the GUI
+
+Start the application with Maven so the SQLite JDBC driver is included at runtime:
+
+```bash
+mvn exec:java -Dexec.mainClass=Gui.App
+```
+
+On a desktop machine, the Swing window opens. In a headless environment such as Codespaces, the browser UI starts on port 8080. Forward port 8080 in VS Code's **Ports** panel, open it in your browser, and keep the forwarded port private. The GUI loads the existing database or initializes it with sample data, and **Save to SQLite** / **Reload from SQLite** persist and restore changes in `data/hospital.db`.
+
+If port 8080 is already in use, select another port with `mvn -Dhospital.port=8081 exec:java -Dexec.mainClass=Gui.App`, then forward that port instead.
+
+## Where the data lives
+
+- `data/hospital.db` is the SQLite database. It is created automatically and is ignored by Git.
+- `data/sample/hospital-layout.csv` contains the committed sample hospital layout.
+- `data/live/hospital-layout.csv` is written when saving and is ignored by Git.
+- Patient, staff, treatment-history and waiting-room sample data are created by `persistence.SampleDataLoader`.
+- Existing database patient IDs in the old `P` plus three-digit format are migrated to five digits on open. If a padded ID is already used by another patient, the legacy patient and all of its references receive the next unused five-digit ID.
+
+The sample rows are inserted into SQLite the first time `PersistenceService.loadSampleData()` runs when the patients table is empty. To start over, remove `data/hospital.db` while the application is closed. Persistence tests use temporary databases and do not touch the live database.
+
+## Troubleshooting
+
+1. **`release version 17 not supported` or `invalid target release`**: Maven is using an older JDK. Set `JAVA_HOME` to a JDK 17 install and retry.
+2. **Tests cannot find `data/sample/hospital-layout.csv`**: run Maven from `HospitalSimulatorHandout/`.
+3. **`No suitable driver` or `ClassNotFoundException: org.sqlite.JDBC`**: reload the Maven project and run `mvn clean compile` to resolve `sqlite-jdbc`. Do not add the jar manually.
+4. **`database is locked`**: close other applications using `data/hospital.db`, then retry.
+5. **Dependencies will not download**: check the network or proxy, then run `mvn -U clean test`.

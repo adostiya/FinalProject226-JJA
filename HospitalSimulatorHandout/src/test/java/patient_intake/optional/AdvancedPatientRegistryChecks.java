@@ -27,27 +27,27 @@ public class AdvancedPatientRegistryChecks {
 
     @Test
     void updatesPatientWithMatchingID() {
-        registry.addPatient(patient("P001"));
-        Patient replacement = patient("P001");
+        registry.addPatient(patient("P00001"));
+        Patient replacement = patient("P00001");
         replacement.setChiefComplaint("Headache");
 
         assertTrue(registry.updatePatient(replacement));
-        assertEquals("Headache", registry.getPatientByID("P001").getChiefComplaint());
+        assertEquals("Headache", registry.getPatientByID("P00001").getChiefComplaint());
     }
 
     @Test
     void removesPatientsByIDAndIndex() {
-        registry.addPatient(patient("P001"));
-        registry.addPatient(patient("P002"));
+        registry.addPatient(patient("P00001"));
+        registry.addPatient(patient("P00002"));
 
-        assertTrue(registry.removePatient("P001"));
-        assertEquals("P002", registry.removePatient(0).getPatientID());
+        assertTrue(registry.removePatient("P00001"));
+        assertEquals("P00002", registry.removePatient(0).getPatientID());
         assertEquals(0, registry.getPatientRegistry().length);
     }
 
     @Test
     void protectsInternalArrayFromExternalChanges() {
-        registry.addPatient(patient("P001"));
+        registry.addPatient(patient("P00001"));
 
         Patient[] exposed = registry.getPatientRegistry();
         exposed[0] = null;
