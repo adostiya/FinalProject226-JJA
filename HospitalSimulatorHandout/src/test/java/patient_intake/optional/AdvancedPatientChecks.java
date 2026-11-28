@@ -10,7 +10,7 @@ public class AdvancedPatientChecks {
     @Test
     void rejectsAnAgeAbove120() {
         Patient patient = new Patient(
-            "P001", "John", "Doe", 45, "Chest pain", 3,
+            "P00001", "John", "Doe", 45, "Chest pain", 3,
             "Waiting", "Room101", 14, "INS12345"
         );
 
@@ -20,7 +20,7 @@ public class AdvancedPatientChecks {
     @Test
     void rejectsANegativeAge() {
         Patient patient = new Patient(
-            "P001", "John", "Doe", 45, "Chest pain", 3,
+            "P00001", "John", "Doe", 45, "Chest pain", 3,
             "Waiting", "Room101", 14, "INS12345"
         );
 

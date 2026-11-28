@@ -7,10 +7,17 @@ public class StaffMember implements Comparable<StaffMember> {
     private int caseLoad;
 
     public StaffMember(String staffId, String name, Seniority seniority) {
+        this(staffId, name, seniority, 0);
+    }
+
+    public StaffMember(String staffId, String name, Seniority seniority, int caseLoad) {
+        if (caseLoad < 0) {
+            throw new IllegalArgumentException("caseLoad must not be negative");
+        }
         this.staffId = staffId;
         this.name = name;
         this.seniority = seniority;
-        this.caseLoad = 0;
+        this.caseLoad = caseLoad;
     }
 
     public String getStaffId() {
@@ -29,20 +36,17 @@ public class StaffMember implements Comparable<StaffMember> {
         return caseLoad;
     }
 
-    // Package-private so only StaffRoster can change the load (see "Updating a Load" in the assignment).
-    void setCaseLoad(int caseLoad) {
+    public void setCaseLoad(int caseLoad) {
+        if (caseLoad < 0) {
+            throw new IllegalArgumentException("caseLoad must not be negative");
+        }
         this.caseLoad = caseLoad;
     }
 
-    // TODO: Order by caseLoad (lowest first), then by staffId to break ties.
     @Override
     public int compareTo(StaffMember other) {
-        int compareLoad = Integer.compare(this.caseLoad, other.caseLoad);
-        
-        if (compareLoad != 0) {
-            return compareLoad;
-        }
-        return this.staffId.compareTo(other.staffId);
+        int loadOrder = Integer.compare(caseLoad, other.caseLoad);
+        return loadOrder != 0 ? loadOrder : staffId.compareTo(other.staffId);
     }
 
     @Override

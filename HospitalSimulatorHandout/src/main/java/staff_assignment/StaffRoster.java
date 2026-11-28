@@ -1,5 +1,7 @@
 package staff_assignment;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -75,6 +77,14 @@ public class StaffRoster {
             total += staffSet.size();
         }
         return total;
+    }
+
+    public List<StaffMember> getAllStaff() {
+        List<StaffMember> all = new ArrayList<StaffMember>();
+        for (TreeSet<StaffMember> staffSet : tiers.values()) {
+            all.addAll(staffSet);
+        }
+        return all;
     }
 
     // TODO: Print each tier, most senior first, listing its staff in order.

@@ -17,13 +17,13 @@ public class PatientRegistryTest {
         
         // Create test patients using new constructor
         patient1 = new Patient(
-            "P001", "John", "Doe", 45, "Chest pain", 3, "Waiting", "Room101", 14, "INS12345"
+            "P00001", "John", "Doe", 45, "Chest pain", 3, "Waiting", "Room101", 14, "INS12345"
         );
         patient2 = new Patient(
-            "P002", "Jane", "Smith", 32, "Headache", 2, "Waiting", "Room102", 10, "INS54321"
+            "P00002", "Jane", "Smith", 32, "Headache", 2, "Waiting", "Room102", 10, "INS54321"
         );
         patient3 = new Patient(
-            "P003", "Bob", "Johnson", 58, "Stomach pain", 4, "Waiting", "Room103", 16, "INS11111"
+            "P00003", "Bob", "Johnson", 58, "Stomach pain", 4, "Waiting", "Room103", 16, "INS11111"
         );
     }
     
@@ -36,7 +36,7 @@ public class PatientRegistryTest {
     void testAddPatient() {
         registry.addPatient(patient1);
         assertEquals(1, registry.getPatientRegistry().length, "Registry should have 1 patient");
-        assertEquals("P001", registry.getPatientRegistry()[0].getPatientID(), "Patient ID should match");
+        assertEquals("P00001", registry.getPatientRegistry()[0].getPatientID(), "Patient ID should match");
     }
     
     @Test
@@ -47,9 +47,9 @@ public class PatientRegistryTest {
         
         Patient[] patients = registry.getPatientRegistry();
         assertEquals(3, patients.length, "Registry should have 3 patients");
-        assertEquals("P001", patients[0].getPatientID());
-        assertEquals("P002", patients[1].getPatientID());
-        assertEquals("P003", patients[2].getPatientID());
+        assertEquals("P00001", patients[0].getPatientID());
+        assertEquals("P00002", patients[1].getPatientID());
+        assertEquals("P00003", patients[2].getPatientID());
     }
     
     @Test
@@ -57,7 +57,7 @@ public class PatientRegistryTest {
         registry.addPatient(patient1);
         registry.addPatient(patient2);
         
-        Patient found = registry.getPatientByID("P001");
+        Patient found = registry.getPatientByID("P00001");
         assertNotNull(found, "Should find patient with valid ID");
         assertEquals("John", found.getFirstName());
         assertEquals("Doe", found.getLastName());
@@ -67,13 +67,13 @@ public class PatientRegistryTest {
     void testGetPatientByIDNotFound() {
         registry.addPatient(patient1);
         
-        Patient found = registry.getPatientByID("P999");
+        Patient found = registry.getPatientByID("P00999");
         assertNull(found, "Should return null for non-existent ID");
     }
     
     @Test
     void testGetPatientByIDEmptyRegistry() {
-        Patient found = registry.getPatientByID("P001");
+        Patient found = registry.getPatientByID("P00001");
         assertNull(found, "Should return null when registry is empty");
     }
     

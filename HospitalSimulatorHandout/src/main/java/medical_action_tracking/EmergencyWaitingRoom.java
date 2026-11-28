@@ -1,5 +1,8 @@
 package medical_action_tracking;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import patient_intake.Patient;
 
 public class EmergencyWaitingRoom {
@@ -70,5 +73,14 @@ public class EmergencyWaitingRoom {
     public int size() {
         // TODO: Return the total number of patients across all four lanes.
         return level1.size() + level2.size() + level3.size() + level4.size();
+    }
+
+    public List<Patient> getWaitingPatients() {
+        List<Patient> waiting = new ArrayList<Patient>();
+        waiting.addAll(level1.toList());
+        waiting.addAll(level2.toList());
+        waiting.addAll(level3.toList());
+        waiting.addAll(level4.toList());
+        return waiting;
     }
 }
