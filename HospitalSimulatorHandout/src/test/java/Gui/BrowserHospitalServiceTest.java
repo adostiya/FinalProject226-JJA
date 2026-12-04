@@ -62,13 +62,21 @@ class BrowserHospitalServiceTest {
         String restored = reloaded.getStateJson();
         assertTrue(restored.contains("\"patientId\":\"P00004\""));
         assertTrue(restored.contains("\"care\":\"Wound cleaned\""));
+        assertTrue(restored.contains("\"visitId\":\"V00004\""));
+        assertTrue(restored.contains("\"status\":\"ASSIGNED\""));
         assertTrue(restored.contains("\"id\":\"P00009\""));
+        assertTrue(reloaded.perform("route", Map.of(
+                "start", "Entrance",
+                "destination", "Radiology")).contains("Total weight: 18"));
 
         reloaded.perform("complete", Map.of("patient", "P00004"));
+        assertThrows(IllegalArgumentException.class,
+                () -> reloaded.perform("complete", Map.of("patient", "P00004")));
         reloaded.perform("save", Map.of());
 
         String completed = new BrowserHospitalService().getStateJson();
-        assertFalse(completed.contains("\"patientId\":\"P00004\""));
+        assertTrue(completed.contains("\"status\":\"COMPLETED\""));
+        assertFalse(activeAssignments(completed).contains("\"patientId\":\"P00004\""));
         assertTrue(completed.contains("\"stage\":\"Completed\""));
         assertTrue(completed.contains("\"load\":0"));
     }
@@ -103,5 +111,11 @@ class BrowserHospitalServiceTest {
                 "age", "38",
                 "complaint", "Minor burn",
                 "triage", "1")));
+    }
+
+    private String activeAssignments(String stateJson) {
+        int start = stateJson.indexOf("\"active\":[") + "\"active\":[".length();
+        int end = stateJson.indexOf("],\"locations\"", start);
+        return stateJson.substring(start, end);
     }
 }

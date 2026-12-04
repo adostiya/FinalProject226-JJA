@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import model.Visit;
+import model.VisitStatus;
 import patient_intake.Patient;
 import patient_intake.PatientRegistry;
 import medical_action_tracking.EmergencyWaitingRoom;
@@ -63,19 +64,13 @@ public class VisitWorkflow {
             throw new IllegalArgumentException("Invalid triage level.");
         }
 
-        model.Patient visitPatient = new model.Patient(
-                patient.getPatientID(),
-                patient.getFirstName(),
-                patient.getLastName(),
-                patient.getAge(),
-                patient.getChiefComplaint(),
-                patient.getTriageLevel(),
-                patient.getCurrentStage(),
-                patient.getAssignedRoom(),
-                patient.getArrivalHour(),
-                patient.getInsuranceID());
-
-        Visit visit = new Visit(visitPatient);
+        String location = patient.getAssignedRoom();
+        if (location == null || location.isBlank()) {
+            location = "Waiting Room";
+        }
+        Visit visit = new Visit(UUID.randomUUID().toString(), patient, patient.getChiefComplaint(),
+                LocalDateTime.now(), patient.getTriageLevel(), VisitStatus.WAITING, 1, null, location,
+                java.util.Collections.emptyList());
 
         // Queue insertion must succeed before registration is committed.
         if (!waitingRoom.addPatient(patient))
@@ -98,7 +93,7 @@ public class VisitWorkflow {
 
         return visits.values().stream()
                 .filter(v -> v.getPatientID().equals(patientId))
-                .filter(v -> v.getStatus() != Visit.Status.COMPLETED)
+                .filter(v -> v.getStatus() != VisitStatus.COMPLETED)
                 .findFirst()
                 .orElse(null);
     }
@@ -125,7 +120,7 @@ public class VisitWorkflow {
         }
 
         try {
-            visit.assign(staff.getStaffId());
+            visit.assignTo(staff.getStaffId(), visit.getLocation());
             activeVisits.put(visit.getVisitId(), visit);
             return staff;
         } catch (RuntimeException exception) {
@@ -142,7 +137,7 @@ public class VisitWorkflow {
         Visit visit = activeVisits.get(visitId);
 
         if (visit == null
-                || visit.getStatus() != Visit.Status.ASSIGNED) {
+                || visit.getStatus() != VisitStatus.ASSIGNED) {
             throw new IllegalStateException(
                     "Care requires an active assigned Visit.");
         }
@@ -168,7 +163,7 @@ public class VisitWorkflow {
             throw new IllegalStateException(
                     "Visit is not currently assigned.");
 
-        if (visit.getStatus() != Visit.Status.ASSIGNED)
+        if (visit.getStatus() != VisitStatus.ASSIGNED)
             throw new IllegalStateException(
                     "Visit cannot be completed twice.");
 

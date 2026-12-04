@@ -9,15 +9,24 @@ public class TreatmentHistory {
         allRecords = new LinkedStack<>();
     }
 
-    public void addTreatment(String patientID, String treatment, String timestamp) {
+    public TreatmentRecord addTreatment(String patientID, String treatment, String timestamp) {
         // This is a small worked example: create the record, then push it on the stack.
         TreatmentRecord record = new TreatmentRecord(patientID, treatment, timestamp);
         allRecords.push(record);
+        return record;
     }
 
-    public void addTreatment(String patientID, String treatment, String timestamp, String performedBy) {
+    public TreatmentRecord addTreatment(String patientID, String treatment, String timestamp, String performedBy) {
         TreatmentRecord record = new TreatmentRecord(patientID, treatment, timestamp, performedBy);
         allRecords.push(record);
+        return record;
+    }
+
+    public TreatmentRecord addTreatment(String patientID, String treatment, String timestamp, String performedBy,
+                                        String visitId) {
+        TreatmentRecord record = new TreatmentRecord(patientID, treatment, timestamp, performedBy, visitId);
+        allRecords.push(record);
+        return record;
     }
 
     /**

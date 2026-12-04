@@ -5,8 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-import model.Patient;
 import model.Visit;
+import model.VisitStatus;
+import patient_intake.Patient;
 
 class VisitWorkflowTest {
     @Test
@@ -14,19 +15,19 @@ class VisitWorkflowTest {
 
         Patient patient = createTestPatient();
 
-        Visit visit = new Visit(patient);
+        Visit visit = new Visit("V001", patient, patient.getChiefComplaint());
 
-        visit.assign("S001");
+        visit.assignTo("S001", "Treatment Room 1");
         visit.complete();
 
         assertEquals(
-            Visit.Status.COMPLETED,
+            VisitStatus.COMPLETED,
             visit.getStatus()
         );
 
         assertThrows(
             IllegalStateException.class,
-            () -> visit.assign("S002")
+            () -> visit.assignTo("S002", "Treatment Room 1")
         );
     }
 
@@ -39,7 +40,7 @@ class VisitWorkflowTest {
                 "Chest pain",
                 2,
                 "Waiting",
-                null,
+                "Waiting Room",
                 9,
                 "TEST");
     }

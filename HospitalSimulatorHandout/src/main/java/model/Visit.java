@@ -1,50 +1,85 @@
 package model;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import patient_intake.Patient;
+import structures.TreatmentRecord;
 
 public class Visit {
-
-    public enum Status {
-        WAITING,
-        ASSIGNED,
-        COMPLETED
-    }
-
     private final String visitId;
     private final Patient patient;
     private final String complaint;
     private final LocalDateTime arrivalTime;
-
-    private Status status;
+    private final int triageLevel;
+    private VisitStatus status;
+    private int laneOrder;
     private String assignedStaffId;
+    private String location;
+    private final List<TreatmentRecord> careEntries;
 
-    public Visit(model.Patient patient2) {
-        this(UUID.randomUUID().toString(), patient2,
-                patient2 == null ? null : patient2.getChiefComplaint(),
-                LocalDateTime.now());
+    public Visit(String visitId, Patient patient, String complaint) {
+        this(visitId, patient, complaint, LocalDateTime.now(), patient == null ? 0 : patient.getTriageLevel(),
+                VisitStatus.WAITING, 1, null, patient == null ? null : patient.getAssignedRoom(),
+                Collections.emptyList());
     }
 
-    public Visit(String visitId, Patient patient,
-                 String complaint, LocalDateTime arrivalTime) {
+    public Visit(String visitId, Patient patient, String complaint, LocalDateTime arrivalTime, int triageLevel,
+                 VisitStatus status, int laneOrder, String assignedStaffId, String location,
+                 List<TreatmentRecord> careEntries) {
 
-        if (visitId == null || visitId.isBlank())
-            throw new IllegalArgumentException("Visit ID is required.");
+        if (visitId == null || visitId.isBlank()) {
+            throw new IllegalArgumentException("Visit ID cannot be empty.");
+        }
 
-        if (patient == null)
-            throw new IllegalArgumentException("Patient is required.");
+        if (patient == null) {
+            throw new IllegalArgumentException("Visit must be associated with a patient.");
+        }
 
-        if (complaint == null || complaint.isBlank())
-            throw new IllegalArgumentException("Complaint is required.");
-
-        if (arrivalTime == null)
-            throw new IllegalArgumentException("Arrival time is required.");
+        if (complaint == null || complaint.isBlank()) {
+            throw new IllegalArgumentException("Complaint cannot be empty.");
+        }
+        if (arrivalTime == null) {
+            throw new IllegalArgumentException("Visit arrival time cannot be null.");
+        }
+        if (triageLevel < 1 || triageLevel > 4) {
+            throw new IllegalArgumentException("Visit triage level must be from 1 to 4.");
+        }
+        if (status == null) {
+            throw new IllegalArgumentException("Visit status cannot be null.");
+        }
+        if ((status == VisitStatus.WAITING && laneOrder < 1)
+                || (status != VisitStatus.WAITING && laneOrder != 0)) {
+            throw new IllegalArgumentException("Waiting Visits need a positive lane order; other states use zero.");
+        }
+        if (location == null || location.isBlank()) {
+            throw new IllegalArgumentException("Visit location cannot be empty.");
+        }
+        if (status == VisitStatus.WAITING && assignedStaffId != null) {
+            throw new IllegalArgumentException("A waiting Visit cannot have assigned staff.");
+        }
+        if (status == VisitStatus.ASSIGNED && (assignedStaffId == null || assignedStaffId.isBlank())) {
+            throw new IllegalArgumentException("An assigned Visit must have assigned staff.");
+        }
+        if (status == VisitStatus.COMPLETED && assignedStaffId != null && assignedStaffId.isBlank()) {
+            throw new IllegalArgumentException("A completed Visit cannot have a blank assigned staff ID.");
+        }
+        if (careEntries == null) {
+            throw new IllegalArgumentException("Visit care entries cannot be null.");
+        }
 
         this.visitId = visitId;
         this.patient = patient;
         this.complaint = complaint;
         this.arrivalTime = arrivalTime;
-        this.status = Status.WAITING;
+        this.triageLevel = triageLevel;
+        this.status = status;
+        this.laneOrder = laneOrder;
+        this.assignedStaffId = assignedStaffId;
+        this.location = location;
+        this.careEntries = new ArrayList<>(careEntries);
     }
 
     public String getVisitId() {
@@ -67,40 +102,83 @@ public class Visit {
         return arrivalTime;
     }
 
-    public Status getStatus() {
+    public int getTriageLevel() {
+        return triageLevel;
+    }
+
+    public VisitStatus getStatus() {
         return status;
+    }
+
+    public int getLaneOrder() {
+        return laneOrder;
     }
 
     public String getAssignedStaffId() {
         return assignedStaffId;
     }
 
-    public void assign(String staffId) {
-        if (status != Status.WAITING)
-            throw new IllegalStateException(
-                "Only waiting visits can be assigned.");
+    public String getLocation() {
+        return location;
+    }
 
-        if (staffId == null || staffId.isBlank())
-            throw new IllegalArgumentException("Staff ID is required.");
+    public List<TreatmentRecord> getCareEntries() {
+        return Collections.unmodifiableList(careEntries);
+    }
 
+    public void setLaneOrder(int laneOrder) {
+        if (status != VisitStatus.WAITING || laneOrder < 1) {
+            throw new IllegalArgumentException("Only a waiting Visit can have a positive lane order.");
+        }
+        this.laneOrder = laneOrder;
+    }
+
+    public void assignTo(String staffId, String assignedLocation) {
+        if (status != VisitStatus.WAITING) {
+            throw new IllegalStateException("Only a waiting Visit can be assigned.");
+        }
+        if (staffId == null || staffId.isBlank()) {
+            throw new IllegalArgumentException("Assigned staff ID cannot be empty.");
+        }
+        if (assignedLocation == null || assignedLocation.isBlank()) {
+            throw new IllegalArgumentException("Assigned location cannot be empty.");
+        }
+        status = VisitStatus.ASSIGNED;
+        laneOrder = 0;
         assignedStaffId = staffId;
-        status = Status.ASSIGNED;
+        location = assignedLocation;
     }
 
     public void complete() {
-        if (status != Status.ASSIGNED)
-            throw new IllegalStateException(
-                "Only assigned visits can be completed.");
+        if (status != VisitStatus.ASSIGNED) {
+            throw new IllegalStateException("Only an assigned Visit can be completed.");
+        }
+        status = VisitStatus.COMPLETED;
+        laneOrder = 0;
+    }
 
-        status = Status.COMPLETED;
+    public void addCareEntry(TreatmentRecord record) {
+        if (record == null || !visitId.equals(record.getVisitId())
+                || !patient.getPatientID().equals(record.getPatientID())) {
+            throw new IllegalArgumentException("Care entry must reference this Visit and its patient.");
+        }
+        careEntries.add(record);
+    }
+
+    public boolean removeCareEntry(TreatmentRecord record) {
+        return careEntries.remove(record);
     }
 
     @Override
     public String toString() {
         return "Visit ID: " + visitId
-            + " | Patient: " + getPatientID()
-            + " | Complaint: " + complaint
-            + " | Status: " + status
-            + " | Staff: " + assignedStaffId;
+                + " | Patient ID: " + patient.getPatientID()
+                + " | Patient: " + patient.getFirstName() + " " + patient.getLastName()
+                + " | Complaint: " + complaint
+                + " | Arrival: " + arrivalTime
+                + " | Triage: " + triageLevel
+                + " | Status: " + status
+                + " | Assigned staff: " + assignedStaffId
+                + " | Location: " + location;
     }
 }

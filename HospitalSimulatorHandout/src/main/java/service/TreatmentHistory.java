@@ -23,10 +23,10 @@ public class TreatmentHistory {
 
         TreatmentRecord record = new TreatmentRecord(
                 patientID,
-                visitID,
                 treatment,
                 timestamp,
-                staffID
+                staffID,
+                visitID
         );
 
         allRecords.push(record);
