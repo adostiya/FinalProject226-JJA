@@ -5,6 +5,7 @@ public class TreatmentRecord {
     private String treatmentName;
     private String timestamp;
     private String performedBy;
+    private String visitId;
 
     public TreatmentRecord(String patientID, String treatmentName, String timestamp) {
         this.patientID = patientID;
@@ -13,10 +14,16 @@ public class TreatmentRecord {
     }
 
     public TreatmentRecord(String patientID, String treatmentName, String timestamp, String performedBy) {
+        this(patientID, treatmentName, timestamp, performedBy, null);
+    }
+
+    public TreatmentRecord(String patientID, String treatmentName, String timestamp, String performedBy,
+                           String visitId) {
         this.patientID = patientID;
         this.treatmentName = treatmentName;
         this.timestamp = timestamp;
         this.performedBy = performedBy;
+        this.visitId = visitId;
     }
 
     public String getPatientID() {
@@ -36,6 +43,10 @@ public class TreatmentRecord {
 
     public String getPerformedBy() {
         return performedBy;
+    }
+
+    public String getVisitId() {
+        return visitId;
     }
 
     @Override
