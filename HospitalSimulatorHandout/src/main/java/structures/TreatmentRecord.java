@@ -1,16 +1,14 @@
 package structures;
 
 public class TreatmentRecord {
-    private String patientID;
-    private String treatmentName;
-    private String timestamp;
-    private String performedBy;
-    private String visitId;
+    private final String patientID;
+    private final String visitId;
+    private final String treatmentName;
+    private final String timestamp;
+    private final String performedBy;
 
     public TreatmentRecord(String patientID, String treatmentName, String timestamp) {
-        this.patientID = patientID;
-        this.treatmentName = treatmentName;
-        this.timestamp = timestamp;
+        this(patientID, treatmentName, timestamp, null, null);
     }
 
     public TreatmentRecord(String patientID, String treatmentName, String timestamp, String performedBy) {
@@ -19,25 +17,36 @@ public class TreatmentRecord {
 
     public TreatmentRecord(String patientID, String treatmentName, String timestamp, String performedBy,
                            String visitId) {
+        if (patientID == null || patientID.isBlank()
+                || treatmentName == null || treatmentName.isBlank()
+                || timestamp == null || timestamp.isBlank()) {
+            throw new IllegalArgumentException("All treatment record fields are required.");
+        }
+
         this.patientID = patientID;
+        this.visitId = visitId;
         this.treatmentName = treatmentName;
         this.timestamp = timestamp;
         this.performedBy = performedBy;
-        this.visitId = visitId;
     }
 
     public String getPatientID() {
-        // TODO: Return the patient ID.
         return patientID;
     }
 
+    public String getVisitID() {
+        return visitId;
+    }
+
+    public String getVisitId() {
+        return visitId;
+    }
+
     public String getTreatmentName() {
-        // TODO: Return the treatment description.
         return treatmentName;
     }
 
     public String getTimestamp() {
-        // TODO: Return the timestamp.
         return timestamp;
     }
 
@@ -45,13 +54,18 @@ public class TreatmentRecord {
         return performedBy;
     }
 
-    public String getVisitId() {
-        return visitId;
-    }
-
     @Override
     public String toString() {
-        // TODO: Return "timestamp | patientID | treatmentName".
-        return timestamp + " | " + patientID + " | " + treatmentName;
+        if (visitId == null) {
+            return timestamp + " | "
+                    + patientID + " | "
+                    + treatmentName;
+        }
+
+        return timestamp + " | "
+                + patientID + " | "
+                + visitId + " | "
+                + treatmentName + " | "
+                + performedBy;
     }
 }
