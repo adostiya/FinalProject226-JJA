@@ -25,26 +25,45 @@ public class StaffRoster {
     }
 
     // TODO: Pick the least-loaded staff member at or above "required", raise their load by 1, and return them.
-    public StaffMember assign(Seniority required) {
-        StaffMember assignedStaff = null;
-        for (TreeSet<StaffMember> staffSet : tiers.tailMap(required, true).values()) {
-            if (staffSet.isEmpty()) {
-                continue;
-            }
 
-        StaffMember tempStaff = staffSet.first();
-        if (assignedStaff == null || tempStaff.getCaseLoad() < assignedStaff.getCaseLoad()) {
-            assignedStaff = tempStaff;
-        }
+public StaffMember assign(Seniority required) {
+
+    if (required == null) {
+        throw new IllegalArgumentException(
+                "Required seniority is required.");
     }
 
-        if (assignedStaff == null) {
-            throw new NoSuchElementException("No element");
+    StaffMember selected = null;
+
+    for (TreeSet<StaffMember> tier :
+            tiers.tailMap(required, true).values()) {
+
+        if (tier.isEmpty()) {
+            continue;
         }
 
-        changeLoad(assignedStaff, assignedStaff.getCaseLoad()+1);
-        return assignedStaff;
+        StaffMember candidate = tier.first();
+
+        if (selected == null
+                || candidate.getCaseLoad()
+                    < selected.getCaseLoad()) {
+
+            selected = candidate;
+        }
+
+        // Equal workloads retain the lower qualifying seniority.
+        // TreeSet.first() already resolves the staff ID tie-breaker.
     }
+
+    if (selected == null) {
+        throw new NoSuchElementException(
+                "No qualified staff member is available.");
+    }
+
+    changeLoad(selected, selected.getCaseLoad() + 1);
+
+    return selected;
+}
 
     // TODO: Lower the staff member's load by 1 (never below 0) and keep the tree ordered.
     public void release(StaffMember staff) {

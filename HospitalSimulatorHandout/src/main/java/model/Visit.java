@@ -1,12 +1,13 @@
 package model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class Visit {
 
     public enum Status {
         WAITING,
-        IN_TREATMENT,
+        ASSIGNED,
         COMPLETED
     }
 
@@ -14,30 +15,37 @@ public class Visit {
     private final Patient patient;
     private final String complaint;
     private final LocalDateTime arrivalTime;
+
     private Status status;
+    private String assignedStaffId;
 
-    public Visit(String visitId, Patient patient, String complaint) {
+    public Visit(model.Patient patient2) {
+        this(UUID.randomUUID().toString(), patient2,
+                patient2 == null ? null : patient2.getChiefComplaint(),
+                LocalDateTime.now());
+    }
 
-        if (visitId == null || visitId.isBlank()) {
-            throw new IllegalArgumentException("Visit ID cannot be empty.");
-        }
+    public Visit(String visitId, Patient patient,
+                 String complaint, LocalDateTime arrivalTime) {
 
-        if (patient == null) {
-            throw new IllegalArgumentException("Visit must be associated with a patient.");
-        }
+        if (visitId == null || visitId.isBlank())
+            throw new IllegalArgumentException("Visit ID is required.");
 
-        if (complaint == null || complaint.isBlank()) {
-            throw new IllegalArgumentException("Complaint cannot be empty.");
-        }
+        if (patient == null)
+            throw new IllegalArgumentException("Patient is required.");
+
+        if (complaint == null || complaint.isBlank())
+            throw new IllegalArgumentException("Complaint is required.");
+
+        if (arrivalTime == null)
+            throw new IllegalArgumentException("Arrival time is required.");
 
         this.visitId = visitId;
         this.patient = patient;
         this.complaint = complaint;
-        this.arrivalTime = LocalDateTime.now();
+        this.arrivalTime = arrivalTime;
         this.status = Status.WAITING;
     }
-
-    // Getters
 
     public String getVisitId() {
         return visitId;
@@ -63,25 +71,36 @@ public class Visit {
         return status;
     }
 
-    // Setters
-
-    public void setStatus(Status status) {
-        if (status == null) {
-            throw new IllegalArgumentException("Visit status cannot be null.");
-        }
-
-        this.status = status;
+    public String getAssignedStaffId() {
+        return assignedStaffId;
     }
 
-    // Display visit information
+    public void assign(String staffId) {
+        if (status != Status.WAITING)
+            throw new IllegalStateException(
+                "Only waiting visits can be assigned.");
+
+        if (staffId == null || staffId.isBlank())
+            throw new IllegalArgumentException("Staff ID is required.");
+
+        assignedStaffId = staffId;
+        status = Status.ASSIGNED;
+    }
+
+    public void complete() {
+        if (status != Status.ASSIGNED)
+            throw new IllegalStateException(
+                "Only assigned visits can be completed.");
+
+        status = Status.COMPLETED;
+    }
 
     @Override
     public String toString() {
         return "Visit ID: " + visitId
-                + " | Patient ID: " + patient.getPatientID()
-                + " | Patient: " + patient.getFirstName() + " " + patient.getLastName()
-                + " | Complaint: " + complaint
-                + " | Arrival: " + arrivalTime
-                + " | Status: " + status;
+            + " | Patient: " + getPatientID()
+            + " | Complaint: " + complaint
+            + " | Status: " + status
+            + " | Staff: " + assignedStaffId;
     }
 }

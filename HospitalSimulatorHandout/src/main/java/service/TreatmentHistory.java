@@ -1,4 +1,7 @@
+
 package service;
+
+import java.util.List;
 
 import structures.LinkedStack;
 import structures.TreatmentRecord;
@@ -11,64 +14,55 @@ public class TreatmentHistory {
         allRecords = new LinkedStack<>();
     }
 
-    /**
-     * Add a treatment record without an assigned staff member.
-     */
-    public void addTreatment(String patientID, String treatment, String timestamp) {
+    public void addTreatment(
+            String patientID,
+            String visitID,
+            String treatment,
+            String timestamp,
+            String staffID) {
+
         TreatmentRecord record = new TreatmentRecord(
                 patientID,
-                treatment,
-                timestamp
-        );
-
-        allRecords.push(record);
-    }
-
-    /**
-     * Add a treatment record with the ID of the staff member
-     * who performed the treatment.
-     */
-    public void addTreatment(String patientID, String treatment,
-                             String timestamp, String staffId) {
-        TreatmentRecord record = new TreatmentRecord(
-                patientID,
+                visitID,
                 treatment,
                 timestamp,
-                staffId
+                staffID
         );
 
         allRecords.push(record);
     }
 
-    /**
-     * Remove and return the newest treatment record.
-     *
-     * @return the newest record, or null if the history is empty
-     */
+    public void addTreatment(
+            String patientID,
+            String treatment,
+            String timestamp) {
+        addTreatment(patientID, null, treatment, timestamp, null);
+    }
+
+    public void addTreatment(
+            String patientID,
+            String treatment,
+            String timestamp,
+            String staffID) {
+        addTreatment(patientID, null, treatment, timestamp, staffID);
+    }
+
     public TreatmentRecord undoLastAction() {
         return allRecords.pop();
     }
 
-    /**
-     * Display the complete treatment history, newest first,
-     * without modifying the stack.
-     *
-     * @return the treatment history as a String
-     */
+    public List<TreatmentRecord> getRecordsNewestFirst() {
+        return allRecords.toList();
+    }
+
     public String displayHistory() {
         return allRecords.toString();
     }
 
-    /**
-     * Check whether the treatment history is empty.
-     */
     public boolean isEmpty() {
         return allRecords.isEmpty();
     }
 
-    /**
-     * Return the number of treatment records.
-     */
     public int size() {
         return allRecords.size();
     }
