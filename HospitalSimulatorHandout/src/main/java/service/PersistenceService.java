@@ -6,11 +6,21 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import medical_action_tracking.EmergencyWaitingRoom;
 import medical_action_tracking.TreatmentHistory;
+import medical_action_tracking.TreatmentRecord;
+import model.VisitStatus;
+import model.Visit;
+import patient_intake.Patient;
 import patient_intake.PatientRegistry;
 import persistence.DatabaseManager;
 import persistence.HospitalSnapshot;
@@ -121,7 +131,7 @@ public class PersistenceService {
         }
         try {
             HospitalSnapshot toSave = new HospitalSnapshot(snapshot.getPatients(), snapshot.getWaitingRoom(),
-                    snapshot.getRoster(), snapshot.getHistory(), layout);
+                    snapshot.getRoster(), snapshot.getHistory(), layout, snapshot.getVisits());
             inTransaction(connection -> {
                 writeAll(connection, toSave);
                 return Boolean.TRUE;
@@ -157,10 +167,12 @@ public class PersistenceService {
     }
 
     private void writeAll(Connection connection, HospitalSnapshot data) throws PersistenceException {
+        validateVisitLocations(data.getVisits(), data.getLayout());
         patientRepository.saveAll(connection, data.getPatients());
         staffRepository.saveAll(connection, data.getRoster());
-        visitRepository.saveAll(connection, data.getHistory());
         waitingRoomRepository.saveAll(connection, data.getWaitingRoom());
+        visitRepository.saveAll(connection, data.getHistory(), data.getVisits(), data.getPatients(),
+                data.getRoster(), data.getWaitingRoom());
     }
 
     private HospitalSnapshot readAll(Connection connection, LayoutData usedLayout) throws PersistenceException {
@@ -170,9 +182,144 @@ public class PersistenceService {
         for (StaffMember member : roster.getAllStaff()) {
             staffIds.add(member.getStaffId());
         }
-        TreatmentHistory history = visitRepository.loadAll(connection, patients, staffIds);
         EmergencyWaitingRoom waitingRoom = waitingRoomRepository.loadAll(connection, patients);
-        return new HospitalSnapshot(patients, waitingRoom, roster, history, usedLayout);
+        List<Visit> visits = visitRepository.loadVisits(connection, patients, staffIds);
+        if (visits.isEmpty()) {
+            TreatmentHistory legacyHistory = visitRepository.loadAll(connection, patients, staffIds);
+            visits = buildLegacyVisits(connection, patients, roster, waitingRoom, legacyHistory);
+            visitRepository.saveAll(connection, legacyHistory, visits, patients, roster, waitingRoom);
+            visits = visitRepository.loadVisits(connection, patients, staffIds);
+        }
+        validateVisitLocations(visits, usedLayout);
+        visitRepository.validateStoredAssignments(connection, visits);
+        TreatmentHistory history = visitRepository.loadAll(connection, patients, staffIds, visits);
+        visitRepository.validateState(history, visits, patients, roster, waitingRoom);
+        return new HospitalSnapshot(patients, waitingRoom, roster, history, usedLayout, visits);
+    }
+
+    private List<Visit> buildLegacyVisits(Connection connection, PatientRegistry patients, StaffRoster roster,
+                                          EmergencyWaitingRoom waitingRoom, TreatmentHistory history)
+            throws PersistenceException {
+        Map<String, Integer> laneOrders = new HashMap<>();
+        Map<String, Integer> laneOrderByPatient = new HashMap<>();
+        Set<String> waitingIds = new HashSet<>();
+        for (Patient patient : waitingRoom.getWaitingPatients()) {
+            int laneOrder = laneOrders.merge(Integer.toString(patient.getTriageLevel()), 1, Integer::sum);
+            laneOrderByPatient.put(patient.getPatientID(), laneOrder);
+            waitingIds.add(patient.getPatientID());
+        }
+
+        int activeCount = 0;
+        Map<String, Integer> remainingLoads = new HashMap<>();
+        Map<String, StaffMember> staffById = new HashMap<>();
+        for (StaffMember member : roster.getAllStaff()) {
+            activeCount += member.getCaseLoad();
+            remainingLoads.put(member.getStaffId(), member.getCaseLoad());
+            staffById.put(member.getStaffId(), member);
+        }
+
+        List<Patient> assignedPatients = new ArrayList<>();
+        List<Patient> imagingPatients = new ArrayList<>();
+        for (Patient patient : patients.getPatientRegistry()) {
+            if (waitingIds.contains(patient.getPatientID())) {
+                continue;
+            }
+            String stage = patient.getCurrentStage().trim();
+            if (stage.equalsIgnoreCase("In Treatment") || stage.equalsIgnoreCase("Assigned")) {
+                assignedPatients.add(patient);
+            } else if (stage.equalsIgnoreCase("Imaging")) {
+                imagingPatients.add(patient);
+            }
+        }
+        if (activeCount < assignedPatients.size()) {
+            throw new PersistenceException("Legacy staff workloads are lower than the number of patients in treatment.");
+        }
+        int imagingCount = Math.min(activeCount - assignedPatients.size(), imagingPatients.size());
+        assignedPatients.addAll(imagingPatients.subList(0, imagingCount));
+        if (assignedPatients.size() != activeCount) {
+            throw new PersistenceException("Legacy staff workloads do not match the patients with active treatment.");
+        }
+
+        Map<String, String> assignedStaff = visitRepository.loadLegacyAssignments(connection);
+        Set<String> activePatientIds = new HashSet<>();
+        for (Patient patient : assignedPatients) {
+            activePatientIds.add(patient.getPatientID());
+        }
+        for (Map.Entry<String, String> assignment : assignedStaff.entrySet()) {
+            if (!activePatientIds.contains(assignment.getKey())) {
+                throw new PersistenceException("Legacy assignment for patient " + assignment.getKey()
+                        + " does not match an active patient.");
+            }
+            StaffMember member = staffById.get(assignment.getValue());
+            Integer remaining = remainingLoads.get(assignment.getValue());
+            if (member == null || remaining == null || remaining == 0) {
+                throw new PersistenceException("Legacy assignment for patient " + assignment.getKey()
+                        + " exceeds the saved workload for staff " + assignment.getValue() + ".");
+            }
+            remainingLoads.put(assignment.getValue(), remaining - 1);
+        }
+        for (Patient patient : assignedPatients) {
+            if (assignedStaff.containsKey(patient.getPatientID())) {
+                continue;
+            }
+            StaffMember available = null;
+            for (StaffMember member : roster.getAllStaff()) {
+                if (remainingLoads.get(member.getStaffId()) > 0) {
+                    available = member;
+                    break;
+                }
+            }
+            if (available == null) {
+                throw new PersistenceException("Legacy staff workloads cannot be matched to active patients.");
+            }
+            assignedStaff.put(patient.getPatientID(), available.getStaffId());
+            remainingLoads.put(available.getStaffId(), remainingLoads.get(available.getStaffId()) - 1);
+        }
+        for (Map.Entry<String, Integer> load : remainingLoads.entrySet()) {
+            if (load.getValue() != 0) {
+                throw new PersistenceException("Legacy workload for staff " + load.getKey()
+                        + " cannot be matched to an active patient.");
+            }
+        }
+
+        Map<String, String> lastCareStaff = new HashMap<>();
+        for (TreatmentRecord record : history.getRecordsNewestFirst()) {
+            if (!lastCareStaff.containsKey(record.getPatientID())
+                    && record.getPerformedBy() != null && !record.getPerformedBy().isBlank()) {
+                lastCareStaff.put(record.getPatientID(), record.getPerformedBy());
+            }
+        }
+
+        List<Visit> visits = new ArrayList<>();
+        Patient[] allPatients = patients.getPatientRegistry();
+        for (int i = 0; i < allPatients.length; i++) {
+            Patient patient = allPatients[i];
+            if (patient.getArrivalHour() > 23) {
+                throw new PersistenceException("Legacy patient " + patient.getPatientID()
+                        + " has an invalid arrival hour.");
+            }
+            boolean waiting = waitingIds.contains(patient.getPatientID());
+            boolean assigned = assignedStaff.containsKey(patient.getPatientID());
+            VisitStatus status = waiting ? VisitStatus.WAITING
+                    : assigned ? VisitStatus.ASSIGNED : VisitStatus.COMPLETED;
+            String staffId = waiting ? null : assigned ? assignedStaff.get(patient.getPatientID())
+                    : lastCareStaff.get(patient.getPatientID());
+            visits.add(new Visit(String.format(Locale.ROOT, "V%05d", i + 1), patient,
+                    patient.getChiefComplaint(), LocalDate.now().atTime(patient.getArrivalHour(), 0),
+                    patient.getTriageLevel(), status,
+                    waiting ? laneOrderByPatient.get(patient.getPatientID()) : 0, staffId,
+                    patient.getAssignedRoom(), new ArrayList<>()));
+        }
+        return visits;
+    }
+
+    private void validateVisitLocations(List<Visit> visits, LayoutData usedLayout) throws PersistenceException {
+        for (Visit visit : visits) {
+            if (!usedLayout.hasLocation(visit.getLocation())) {
+                throw new PersistenceException("Visit " + visit.getVisitId() + ": location "
+                        + visit.getLocation() + " is not in the saved hospital layout.");
+            }
+        }
     }
 
     private <T> T inTransaction(DatabaseWork<T> work) throws PersistenceException {
@@ -207,10 +354,12 @@ public class PersistenceService {
         int staff = data.getRoster().size();
         int waiting = data.getWaitingRoom().size();
         int care = data.getHistory().getRecordsNewestFirst().size();
+        int visits = data.getVisits().size();
         int locations = data.getLayout().getLocationCount();
         int connections = data.getLayout().getConnectionCount();
-        String message = prefix + patients + " patients, " + staff + " staff, " + waiting + " waiting, " + care
-                + " care records, " + locations + " locations, " + connections + " connections.";
+        String message = prefix + patients + " patients, " + visits + " Visits, " + staff + " staff, " + waiting
+                + " waiting, " + care + " care records, " + locations + " locations, " + connections
+                + " connections.";
         return OperationResult.success(message, patients, staff, waiting, care, locations, connections);
     }
 

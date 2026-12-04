@@ -31,14 +31,18 @@ public class DatabaseManager {
             + "staff_id TEXT PRIMARY KEY, name TEXT, seniority TEXT, case_load INTEGER)",
         "CREATE TABLE IF NOT EXISTS treatment_records ("
             + "seq INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT, treatment_name TEXT, "
-            + "timestamp TEXT, performed_by TEXT)",
+            + "timestamp TEXT, performed_by TEXT, visit_id TEXT)",
+        "CREATE TABLE IF NOT EXISTS visits ("
+            + "visit_id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, complaint TEXT NOT NULL, "
+            + "arrival_time TEXT NOT NULL, triage_level INTEGER NOT NULL, status TEXT NOT NULL, "
+            + "lane_order INTEGER NOT NULL, assigned_staff_id TEXT, location TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS gui_assignments ("
             + "patient_id TEXT PRIMARY KEY, staff_id TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS waiting_room ("
             + "patient_id TEXT PRIMARY KEY, triage_level INTEGER, lane_position INTEGER)"
     };
     private static final String[] PATIENT_ID_TABLES = {
-        "patients", "treatment_records", "gui_assignments", "waiting_room"
+        "patients", "treatment_records", "gui_assignments", "waiting_room", "visits"
     };
     private static final Pattern LEGACY_PATIENT_ID = Pattern.compile("P\\d{3}");
     private static final Pattern NUMERIC_PATIENT_ID = Pattern.compile("P\\d+");
@@ -66,6 +70,7 @@ public class DatabaseManager {
                     statement.executeUpdate(sql);
                 }
             }
+            ensureColumn(connection, "treatment_records", "visit_id", "TEXT");
             migrateLegacyPatientIds(connection);
             return connection;
         } catch (IOException exception) {
@@ -73,6 +78,21 @@ public class DatabaseManager {
         } catch (SQLException exception) {
             closeQuietly(connection);
             throw wrap("Could not open the database " + databaseFile, exception);
+        }
+    }
+
+    private static void ensureColumn(Connection connection, String table, String column, String type)
+            throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet columns = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (columns.next()) {
+                if (column.equals(columns.getString("name"))) {
+                    return;
+                }
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
         }
     }
 

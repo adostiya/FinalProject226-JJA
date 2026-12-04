@@ -5,29 +5,27 @@ import medical_action_tracking.TreatmentHistory;
 import medical_action_tracking.TreatmentRecord;
 import patient_intake.Patient;
 import patient_intake.PatientRegistry;
-import persistence.DatabaseManager;
 import persistence.HospitalSnapshot;
 import persistence.LayoutData;
 import service.OperationResult;
 import service.PersistenceService;
+import model.Visit;
+import model.VisitStatus;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
 import structures.HospitalGraph;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.Files;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -43,22 +41,15 @@ public final class BrowserHospitalService {
             .toAbsolutePath().normalize();
     private final PersistenceService persistence = new PersistenceService(
             dataRoot, dataRoot.resolve("data").resolve("hospital.db"));
-    private final DatabaseManager database = new DatabaseManager(dataRoot.resolve("data").resolve("hospital.db"));
-    private final Map<String, String> activeAssignments = new LinkedHashMap<>();
-        private HospitalGraph graph;
+    private HospitalGraph graph;
 
-        public BrowserHospitalService() throws java.io.IOException {
+    public BrowserHospitalService() throws java.io.IOException {
         Path savedLayout = dataRoot.resolve(PersistenceService.LIVE_LAYOUT);
         OperationResult result = Files.isRegularFile(savedLayout)
                 ? persistence.loadSavedData()
                 : persistence.loadSampleData();
         if (!result.isSuccess()) {
             throw new java.io.IOException(result.getMessage());
-        }
-        try {
-            loadAssignments();
-        } catch (SQLException | persistence.PersistenceException exception) {
-            throw new java.io.IOException("Could not load active assignments: " + exception.getMessage(), exception);
         }
         rebuildGraph();
     }
@@ -93,6 +84,32 @@ public final class BrowserHospitalService {
                     .append('}');
         }
 
+        json.append("],\"visits\":[");
+        List<Visit> visits = snapshot.getVisits();
+        for (int i = 0; i < visits.size(); i++) {
+            if (i > 0) json.append(',');
+            Visit visit = visits.get(i);
+            json.append("{\"visitId\":").append(quote(visit.getVisitId()))
+                    .append(",\"patientId\":").append(quote(visit.getPatientID()))
+                    .append(",\"complaint\":").append(quote(visit.getComplaint()))
+                    .append(",\"arrivalTime\":").append(quote(visit.getArrivalTime().toString()))
+                    .append(",\"triage\":").append(visit.getTriageLevel())
+                    .append(",\"status\":").append(quote(visit.getStatus().name()))
+                    .append(",\"laneOrder\":").append(visit.getLaneOrder())
+                    .append(",\"staffId\":").append(quote(visit.getAssignedStaffId()))
+                    .append(",\"location\":").append(quote(visit.getLocation()))
+                    .append(",\"care\":[");
+            List<structures.TreatmentRecord> careEntries = visit.getCareEntries();
+            for (int careIndex = 0; careIndex < careEntries.size(); careIndex++) {
+                if (careIndex > 0) json.append(',');
+                structures.TreatmentRecord care = careEntries.get(careIndex);
+                json.append("{\"treatment\":").append(quote(care.getTreatmentName()))
+                        .append(",\"timestamp\":").append(quote(care.getTimestamp()))
+                        .append(",\"staffId\":").append(quote(care.getPerformedBy())).append('}');
+            }
+            json.append("]}");
+        }
+
         json.append("],\"waiting\":[");
         List<Patient> waiting = waitingRoom.getWaitingPatients();
         for (int i = 0; i < waiting.size(); i++) {
@@ -119,15 +136,18 @@ public final class BrowserHospitalService {
             json.append("{\"patient\":").append(quote(record.getPatientID()))
                     .append(",\"care\":").append(quote(record.getTreatmentName()))
                     .append(",\"timestamp\":").append(quote(record.getTimestamp()))
-                    .append(",\"by\":").append(quote(record.getPerformedBy())).append('}');
+                    .append(",\"by\":").append(quote(record.getPerformedBy()))
+                    .append(",\"visitId\":").append(quote(record.getVisitId())).append('}');
         }
 
         json.append("],\"active\":[");
         int index = 0;
-        for (Map.Entry<String, String> assignment : activeAssignments.entrySet()) {
+        for (Visit visit : visits) {
+            if (visit.getStatus() != VisitStatus.ASSIGNED) continue;
             if (index++ > 0) json.append(',');
-            json.append("{\"patientId\":").append(quote(assignment.getKey()))
-                    .append(",\"staffId\":").append(quote(assignment.getValue())).append('}');
+            json.append("{\"patientId\":").append(quote(visit.getPatientID()))
+                    .append(",\"staffId\":").append(quote(visit.getAssignedStaffId()))
+                    .append(",\"visitId\":").append(quote(visit.getVisitId())).append('}');
         }
 
         json.append("],\"locations\":[");
@@ -205,6 +225,9 @@ public final class BrowserHospitalService {
             requireSnapshot().getPatients().removePatient(id);
             throw new IllegalStateException("The patient could not be added to the waiting room.");
         }
+        Visit visit = new Visit(nextVisitId(), patient, complaint);
+        requireSnapshot().getVisits().add(visit);
+        synchronizeWaitingOrders();
         return "Registered patient " + id + " in triage lane " + triage + ".";
     }
 
@@ -219,11 +242,21 @@ public final class BrowserHospitalService {
             throw new IllegalArgumentException("Select a valid minimum seniority.");
         }
 
+        Patient patient = waitingRoom.getWaitingPatients().get(0);
+        Visit visit = findVisit(patient.getPatientID(), VisitStatus.WAITING);
+        if (visit == null) {
+            throw new IllegalStateException("The next waiting patient has no waiting Visit.");
+        }
         StaffMember member = snapshot.getRoster().assign(required);
-        Patient patient = waitingRoom.nextPatient();
+        Patient dequeued = waitingRoom.nextPatient();
+        if (dequeued == null || !dequeued.getPatientID().equals(patient.getPatientID())) {
+            snapshot.getRoster().release(member);
+            throw new IllegalStateException("The waiting room changed while assigning the next patient.");
+        }
         patient.setCurrentStage("In Treatment");
         patient.setAssignedRoom("Treatment Room 1");
-        activeAssignments.put(patient.getPatientID(), member.getStaffId());
+        visit.assignTo(member.getStaffId(), patient.getAssignedRoom());
+        synchronizeWaitingOrders();
         return "Assigned " + member.getName() + " (" + member.getStaffId() + ") to "
                 + patient.getPatientID() + ".";
     }
@@ -231,47 +264,61 @@ public final class BrowserHospitalService {
     private String recordCare(Map<String, String> fields) {
         String patientId = value(fields, "patient").trim();
         String description = value(fields, "care").trim();
-        String staffId = activeAssignments.get(patientId);
-        if (staffId == null) throw new IllegalArgumentException("Select an active assigned patient.");
+        Visit visit = findVisit(patientId, VisitStatus.ASSIGNED);
+        if (visit == null) throw new IllegalArgumentException("Select an active assigned patient.");
         if (description.isEmpty()) throw new IllegalArgumentException("Care description is required.");
-        requireSnapshot().getHistory().addTreatment(patientId, description,
-                LocalDateTime.now().format(CARE_TIME), staffId);
+        medical_action_tracking.TreatmentRecord record = requireSnapshot().getHistory().addTreatment(patientId,
+                description, LocalDateTime.now().format(CARE_TIME), visit.getAssignedStaffId(), visit.getVisitId());
+        visit.addCareEntry(record);
         return "Recorded care for " + patientId + ".";
     }
 
     private String complete(Map<String, String> fields) {
         String patientId = value(fields, "patient").trim();
-        String staffId = activeAssignments.remove(patientId);
-        if (staffId == null) throw new IllegalArgumentException("Select an active assigned patient.");
+        Visit visit = findVisit(patientId, VisitStatus.ASSIGNED);
+        if (visit == null) throw new IllegalArgumentException("Select an active assigned patient.");
         StaffRoster roster = requireSnapshot().getRoster();
+        StaffMember assignedStaff = null;
         for (StaffMember member : roster.getAllStaff()) {
-            if (member.getStaffId().equals(staffId)) {
-                roster.release(member);
+            if (member.getStaffId().equals(visit.getAssignedStaffId())) {
+                assignedStaff = member;
                 break;
             }
         }
+        if (assignedStaff == null || assignedStaff.getCaseLoad() == 0) {
+            throw new IllegalStateException("The assigned staff member has no releasable active workload.");
+        }
+        roster.release(assignedStaff);
+        visit.complete();
         Patient patient = requireSnapshot().getPatients().getPatientByID(patientId);
         patient.setCurrentStage("Completed");
         return "Completed visit for " + patientId + ".";
     }
 
     private String undo() {
+        List<TreatmentRecord> records = requireSnapshot().getHistory().getRecordsNewestFirst();
+        if (records.isEmpty()) throw new IllegalArgumentException("There is no care entry to undo.");
+        TreatmentRecord newest = records.get(0);
+        Visit visit = newest.getVisitId() == null ? null : findVisitById(newest.getVisitId());
+        if (visit == null || !visit.getCareEntries().contains(newest)) {
+            throw new IllegalStateException("The newest care entry has no matching Visit record.");
+        }
         TreatmentRecord removed = requireSnapshot().getHistory().undoLastAction();
-        if (removed == null) throw new IllegalArgumentException("There is no care entry to undo.");
+        if (removed == null || !visit.removeCareEntry(removed)) {
+            throw new IllegalStateException("The newest care entry was not present in its Visit.");
+        }
         return "Removed newest care entry for " + removed.getPatientID() + ".";
     }
 
     private String save() throws Exception {
         OperationResult result = persistence.saveData();
         if (!result.isSuccess()) throw new IllegalStateException(result.getMessage());
-        saveAssignments();
         return result.getMessage();
     }
 
     private String reload() throws Exception {
         OperationResult result = persistence.loadSavedData();
         if (!result.isSuccess()) throw new IllegalStateException(result.getMessage());
-        loadAssignments();
         rebuildGraph();
         return result.getMessage();
     }
@@ -302,48 +349,48 @@ public final class BrowserHospitalService {
         }
     }
 
-    private void saveAssignments() throws SQLException, persistence.PersistenceException {
-        try (Connection connection = database.openConnection();
-             PreparedStatement clear = connection.prepareStatement("DELETE FROM gui_assignments")) {
-            connection.setAutoCommit(false);
-            clear.executeUpdate();
-            try (PreparedStatement insert = connection.prepareStatement(
-                    "INSERT INTO gui_assignments (patient_id, staff_id) VALUES (?, ?)")) {
-                for (Map.Entry<String, String> assignment : activeAssignments.entrySet()) {
-                    insert.setString(1, assignment.getKey());
-                    insert.setString(2, assignment.getValue());
-                    insert.addBatch();
-                }
-                insert.executeBatch();
-            }
-            connection.commit();
-        }
-    }
-
-    private void loadAssignments() throws SQLException, persistence.PersistenceException {
-        Map<String, String> loaded = new LinkedHashMap<>();
-        try (Connection connection = database.openConnection();
-             PreparedStatement query = connection.prepareStatement(
-                     "SELECT patient_id, staff_id FROM gui_assignments ORDER BY patient_id");
-             ResultSet rows = query.executeQuery()) {
-            while (rows.next()) {
-                String patientId = rows.getString("patient_id");
-                String staffId = rows.getString("staff_id");
-                if (requireSnapshot().getPatients().getPatientByID(patientId) != null
-                        && hasStaff(requireSnapshot().getRoster(), staffId)) {
-                    loaded.put(patientId, staffId);
-                }
+    private Visit findVisit(String patientId, VisitStatus status) {
+        for (Visit visit : requireSnapshot().getVisits()) {
+            if (visit.getPatientID().equals(patientId) && visit.getStatus() == status) {
+                return visit;
             }
         }
-        activeAssignments.clear();
-        activeAssignments.putAll(loaded);
+        return null;
     }
 
-    private boolean hasStaff(StaffRoster roster, String staffId) {
-        for (StaffMember member : roster.getAllStaff()) {
-            if (member.getStaffId().equals(staffId)) return true;
+    private Visit findVisitById(String visitId) {
+        for (Visit visit : requireSnapshot().getVisits()) {
+            if (visit.getVisitId().equals(visitId)) {
+                return visit;
+            }
         }
-        return false;
+        return null;
+    }
+
+    private String nextVisitId() {
+        Set<String> usedIds = new HashSet<>();
+        for (Visit visit : requireSnapshot().getVisits()) {
+            usedIds.add(visit.getVisitId());
+        }
+        int nextId = 1;
+        String candidate;
+        do {
+            candidate = String.format(Locale.ROOT, "V%05d", nextId++);
+        } while (usedIds.contains(candidate));
+        return candidate;
+    }
+
+    private void synchronizeWaitingOrders() {
+        Map<Integer, Integer> laneOrders = new HashMap<>();
+        for (Patient patient : requireSnapshot().getWaitingRoom().getWaitingPatients()) {
+            int order = laneOrders.merge(patient.getTriageLevel(), 1, Integer::sum);
+            Visit visit = findVisit(patient.getPatientID(), VisitStatus.WAITING);
+            if (visit == null) {
+                throw new IllegalStateException("Waiting patient " + patient.getPatientID()
+                        + " has no waiting Visit.");
+            }
+            visit.setLaneOrder(order);
+        }
     }
 
     private HospitalSnapshot requireSnapshot() {
