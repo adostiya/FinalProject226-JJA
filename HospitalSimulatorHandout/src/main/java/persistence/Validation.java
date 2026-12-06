@@ -1,5 +1,7 @@
 package persistence;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.regex.Pattern;
 
 import patient_intake.Patient;
@@ -15,6 +17,15 @@ public final class Validation {
 
     public static boolean isBlank(String text) {
         return text == null || text.trim().isEmpty();
+    }
+
+    static int requiredInt(ResultSet rows, String column, String recordDescription)
+            throws SQLException, PersistenceException {
+        int value = rows.getInt(column);
+        if (rows.wasNull()) {
+            throw new PersistenceException(recordDescription + " has no " + column + " value.");
+        }
+        return value;
     }
 
     public static void patient(Patient patient) throws PersistenceException {

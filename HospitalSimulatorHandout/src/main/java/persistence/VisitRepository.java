@@ -175,7 +175,8 @@ public class VisitRepository {
                 try {
                     arrival = LocalDateTime.parse(rows.getString("arrival_time"));
                     visits.add(new Visit(id, patient, rows.getString("complaint"), arrival,
-                            rows.getInt("triage_level"), status, rows.getInt("lane_order"), staffId,
+                            Validation.requiredInt(rows, "triage_level", "Saved Visit " + id), status,
+                            Validation.requiredInt(rows, "lane_order", "Saved Visit " + id), staffId,
                             rows.getString("location"), new ArrayList<>()));
                 } catch (IllegalArgumentException exception) {
                     throw new PersistenceException("Saved Visit " + id + " is not valid: "

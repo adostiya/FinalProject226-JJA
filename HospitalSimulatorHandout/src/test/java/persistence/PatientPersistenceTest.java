@@ -67,4 +67,26 @@ class PatientPersistenceTest {
         assertThrows(PersistenceException.class, () -> Validation.patient(beforeDay));
         assertThrows(PersistenceException.class, () -> Validation.patient(afterDay));
     }
+
+    @Test
+    void rejectsNullNumericPatientFieldsWhenLoading() throws Exception {
+        for (String column : new String[] {"age", "triage_level", "arrival_hour", "service_minutes"}) {
+            DatabaseManager database = new DatabaseManager(tempDir.resolve(column + ".db"));
+            try (Connection connection = database.openConnection();
+                 var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO patients (patient_id, first_name, last_name, age, "
+                        + "chief_complaint, triage_level, current_stage, assigned_room, arrival_hour, "
+                        + "insurance_id, service_minutes) VALUES ('P00001', 'Test', 'Patient', "
+                        + (column.equals("age") ? "NULL" : "30") + ", 'Complaint', "
+                        + (column.equals("triage_level") ? "NULL" : "2") + ", 'Waiting', 'Triage', "
+                        + (column.equals("arrival_hour") ? "NULL" : "8") + ", 'INS-1', "
+                        + (column.equals("service_minutes") ? "NULL" : "10") + ")");
+            }
+
+            try (Connection connection = database.openConnection()) {
+                assertThrows(PersistenceException.class,
+                        () -> new PatientRepository().loadAll(connection), column);
+            }
+        }
+    }
 }
