@@ -15,6 +15,7 @@ import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
 import structures.HospitalGraph;
+import serialization.Json;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -412,23 +413,7 @@ public final class BrowserHospitalService {
     }
 
     private static String quote(String text) {
-        if (text == null) return "null";
-        StringBuilder escaped = new StringBuilder("\"");
-        for (int i = 0; i < text.length(); i++) {
-            char character = text.charAt(i);
-            switch (character) {
-                case '"': escaped.append("\\\""); break;
-                case '\\': escaped.append("\\\\"); break;
-                case '\b': escaped.append("\\b"); break;
-                case '\f': escaped.append("\\f"); break;
-                case '\n': escaped.append("\\n"); break;
-                case '\r': escaped.append("\\r"); break;
-                case '\t': escaped.append("\\t"); break;
-                default:
-                    if (character < 0x20) escaped.append(String.format("\\u%04x", (int) character));
-                    else escaped.append(character);
-            }
-        }
-        return escaped.append('"').toString();
+        return Json.quote(text);
     }
+
 }

@@ -132,11 +132,24 @@ public class PersistenceService {
         try {
             HospitalSnapshot toSave = new HospitalSnapshot(snapshot.getPatients(), snapshot.getWaitingRoom(),
                     snapshot.getRoster(), snapshot.getHistory(), layout, snapshot.getVisits());
-            inTransaction(connection -> {
-                writeAll(connection, toSave);
-                return Boolean.TRUE;
-            });
-            layoutRepository.save(layout, resolve(LIVE_LAYOUT));
+            Path layoutFile = resolve(LIVE_LAYOUT);
+            byte[] previousLayout = layoutRepository.readExisting(layoutFile);
+            try {
+                inTransaction(connection -> {
+                    writeAll(connection, toSave);
+                    layoutRepository.save(layout, layoutFile);
+                    return Boolean.TRUE;
+                });
+            } catch (PersistenceException | RuntimeException exception) {
+                try {
+                    layoutRepository.restore(layoutFile, previousLayout);
+                } catch (PersistenceException restoreException) {
+                    exception.addSuppressed(restoreException);
+                    throw new PersistenceException("Save failed and the previous layout could not be restored.",
+                            exception);
+                }
+                throw exception;
+            }
             return describe("Saved to data/hospital.db and " + LIVE_LAYOUT + ": ", toSave);
         } catch (PersistenceException exception) {
             return OperationResult.failure("Save failed: " + exception.getMessage());

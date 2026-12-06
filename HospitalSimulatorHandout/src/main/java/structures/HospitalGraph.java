@@ -58,10 +58,11 @@ public final class HospitalGraph {
             return Optional.of(new Route(Collections.singletonList(start), 0));
         }
 
-        Map<String, Integer> distances = new HashMap<>();
+        Map<String, Long> distances = new HashMap<>();
         Map<String, String> previous = new HashMap<>();
-        PriorityQueue<Candidate> pending = new PriorityQueue<>(Comparator.comparingInt(Candidate::distance));
-        distances.put(start, 0);
+        PriorityQueue<Candidate> pending = new PriorityQueue<>(Comparator.comparingLong(Candidate::distance)
+                .thenComparing(Candidate::location));
+        distances.put(start, 0L);
         pending.add(new Candidate(start, 0));
 
         while (!pending.isEmpty()) {
@@ -73,8 +74,8 @@ public final class HospitalGraph {
                 break;
             }
             for (Map.Entry<String, Integer> connection : adjacency.get(candidate.location()).entrySet()) {
-                int distance = candidate.distance() + connection.getValue();
-                if (distance < distances.getOrDefault(connection.getKey(), Integer.MAX_VALUE)) {
+                long distance = candidate.distance() + connection.getValue();
+                if (distance < distances.getOrDefault(connection.getKey(), Long.MAX_VALUE)) {
                     distances.put(connection.getKey(), distance);
                     previous.put(connection.getKey(), candidate.location());
                     pending.add(new Candidate(connection.getKey(), distance));
@@ -82,7 +83,7 @@ public final class HospitalGraph {
             }
         }
 
-        Integer totalWeight = distances.get(destination);
+        Long totalWeight = distances.get(destination);
         if (totalWeight == null) {
             return Optional.empty();
         }
@@ -95,14 +96,14 @@ public final class HospitalGraph {
         return Optional.of(new Route(locations, totalWeight));
     }
 
-    private record Candidate(String location, int distance) {
+    private record Candidate(String location, long distance) {
     }
 
     public static final class Route {
         private final List<String> locations;
-        private final int totalWeight;
+        private final long totalWeight;
 
-        private Route(List<String> locations, int totalWeight) {
+        private Route(List<String> locations, long totalWeight) {
             this.locations = Collections.unmodifiableList(new ArrayList<>(locations));
             this.totalWeight = totalWeight;
         }
@@ -111,7 +112,7 @@ public final class HospitalGraph {
             return locations;
         }
 
-        public int getTotalWeight() {
+        public long getTotalWeight() {
             return totalWeight;
         }
     }

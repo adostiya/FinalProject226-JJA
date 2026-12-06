@@ -56,4 +56,15 @@ class PatientPersistenceTest {
             assertThrows(PersistenceException.class, () -> new PatientRepository().saveAll(connection, registry));
         }
     }
+
+    @Test
+    void rejectsArrivalHoursOutsideDayRange() {
+        Patient beforeDay = new Patient("P00001", "Mara", "Lindqvist", 34, "Ankle sprain", 4,
+                "Waiting", "Waiting Room", -1, "INS-10001");
+        Patient afterDay = new Patient("P00002", "Jonas", "Okafor", 61, "Chest tightness", 2,
+                "Waiting", "Triage", 24, "INS-10002");
+
+        assertThrows(PersistenceException.class, () -> Validation.patient(beforeDay));
+        assertThrows(PersistenceException.class, () -> Validation.patient(afterDay));
+    }
 }

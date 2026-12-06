@@ -1,5 +1,4 @@
-//Implement a second queue representation, such as a circular array,
-//and compare its operations and tradeoffs with the linked queue.
+// Educational alternative queue; the live waiting room uses linked FIFO queues.
 
 package structures;
 
@@ -9,6 +8,7 @@ public class CircularArrayQueue<T> {
     private int rear;
     private int size;
 
+    @SuppressWarnings("unchecked")
     public CircularArrayQueue(int capacity) {
         data = (T[]) new Object[capacity];
         front = 0;
@@ -43,6 +43,4 @@ public class CircularArrayQueue<T> {
     }
 }
 
-// Linked queue grows dynamically without limit, but uses a lot of memory for every new Node and its data.
-// Circular array queue uses the same memory space again and again, but has fixed limit, so if we want to expand it
-// we need to copy it to new array 
+// A circular array has fixed capacity and reuses slots; a linked queue grows dynamically.

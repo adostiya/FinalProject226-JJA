@@ -1,9 +1,14 @@
 package persistence;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -91,6 +96,7 @@ public class LayoutRepository {
     }
 
     public void save(LayoutData layout, Path file) throws PersistenceException {
+        validate(layout);
         List<String> lines = new ArrayList<String>();
         lines.add(HEADER);
         for (String location : layout.getLocations()) {
@@ -100,22 +106,118 @@ public class LayoutRepository {
             lines.add("EDGE," + checked(connection.getFrom()) + "," + checked(connection.getTo()) + ","
                     + connection.getWeight());
         }
+        writeAtomically(file, String.join(System.lineSeparator(), lines)
+                .concat(System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    public byte[] readExisting(Path file) throws PersistenceException {
         try {
-            Path parent = file.toAbsolutePath().getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-            Files.write(file, lines, StandardCharsets.UTF_8);
+            return Files.exists(file) ? Files.readAllBytes(file) : null;
         } catch (IOException exception) {
-            throw new PersistenceException("Could not write " + file.getFileName() + ".", exception);
+            throw new PersistenceException("Could not read the previous " + file.getFileName() + ".", exception);
+        }
+    }
+
+    public void restore(Path file, byte[] previousContents) throws PersistenceException {
+        if (previousContents == null) {
+            try {
+                if (Files.exists(file)) {
+                    Files.delete(file);
+                }
+            } catch (IOException exception) {
+                throw new PersistenceException("Could not remove the incomplete " + file.getFileName() + ".", exception);
+            }
+        } else {
+            writeAtomically(file, previousContents);
+        }
+    }
+
+    private void writeAtomically(Path file, byte[] contents) throws PersistenceException {
+        Path temporary = null;
+        PersistenceException failure = null;
+        try {
+            Path absoluteFile = file.toAbsolutePath();
+            Path parent = absoluteFile.getParent();
+            if (parent == null) {
+                throw new IOException("The destination has no parent directory.");
+            }
+            Files.createDirectories(parent);
+            temporary = Files.createTempFile(parent, "." + file.getFileName() + ".", ".tmp");
+            try (FileChannel output = FileChannel.open(temporary, StandardOpenOption.WRITE,
+                    StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer buffer = ByteBuffer.wrap(contents);
+                while (buffer.hasRemaining()) {
+                    output.write(buffer);
+                }
+                output.force(true);
+            }
+            Files.move(temporary, absoluteFile, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            temporary = null;
+        } catch (AtomicMoveNotSupportedException exception) {
+            failure = new PersistenceException("Atomic replacement is not supported for "
+                    + file.getFileName() + ".", exception);
+        } catch (IOException exception) {
+            failure = new PersistenceException("Could not atomically write " + file.getFileName() + ".", exception);
+        }
+        if (temporary != null) {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException cleanupException) {
+                if (failure == null) {
+                    failure = new PersistenceException("Could not remove temporary layout file "
+                            + temporary.getFileName() + ".", cleanupException);
+                } else {
+                    failure.addSuppressed(cleanupException);
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
         }
     }
 
     private String checked(String value) throws PersistenceException {
-        if (value.indexOf(',') >= 0 || value.indexOf('\n') >= 0) {
-            throw new PersistenceException("Layout name \"" + value + "\" must not contain a comma or line break.");
+        if (value == null || value.isBlank() || !value.equals(value.trim())
+                || value.indexOf(',') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0) {
+            throw new PersistenceException("Layout names must be non-blank, trimmed, and contain no commas or line breaks.");
         }
         return value;
+    }
+
+    private void validate(LayoutData layout) throws PersistenceException {
+        if (layout == null || layout.getLocations().isEmpty()) {
+            throw new PersistenceException("A layout must contain at least one location.");
+        }
+        Set<String> known = new HashSet<String>();
+        for (String location : layout.getLocations()) {
+            checked(location);
+            if (!known.add(location)) {
+                throw new PersistenceException("Duplicate location \"" + location + "\".");
+            }
+        }
+        Set<List<String>> pairs = new HashSet<List<String>>();
+        for (LayoutData.Connection connection : layout.getConnections()) {
+            if (connection == null) {
+                throw new PersistenceException("A layout connection cannot be null.");
+            }
+            String from = checked(connection.getFrom());
+            String to = checked(connection.getTo());
+            if (!known.contains(from) || !known.contains(to)) {
+                throw new PersistenceException("A layout connection uses an unknown location.");
+            }
+            if (from.equals(to)) {
+                throw new PersistenceException("A connection cannot join a location to itself.");
+            }
+            if (connection.getWeight() <= 0) {
+                throw new PersistenceException("Connection weight must be positive.");
+            }
+            List<String> key = from.compareTo(to) < 0
+                    ? Arrays.asList(from, to) : Arrays.asList(to, from);
+            if (!pairs.add(key)) {
+                throw new PersistenceException("Duplicate connection between " + from + " and " + to + ".");
+            }
+        }
     }
 
     private PersistenceException problem(Path file, int zeroBasedLine, String message) {
