@@ -55,10 +55,14 @@ public class PatientRepository {
                 String id = rows.getString("patient_id");
                 try {
                     Patient patient = new Patient(id, rows.getString("first_name"), rows.getString("last_name"),
-                            rows.getInt("age"), rows.getString("chief_complaint"), rows.getInt("triage_level"),
+                            Validation.requiredInt(rows, "age", "Saved patient " + id),
+                            rows.getString("chief_complaint"),
+                            Validation.requiredInt(rows, "triage_level", "Saved patient " + id),
                             rows.getString("current_stage"), rows.getString("assigned_room"),
-                            rows.getInt("arrival_hour"), rows.getString("insurance_id"));
-                    patient.setServiceMinutes(rows.getInt("service_minutes"));
+                            Validation.requiredInt(rows, "arrival_hour", "Saved patient " + id),
+                            rows.getString("insurance_id"));
+                    patient.setServiceMinutes(
+                            Validation.requiredInt(rows, "service_minutes", "Saved patient " + id));
                     Validation.patient(patient);
                     registry.addPatient(patient);
                 } catch (IllegalArgumentException exception) {

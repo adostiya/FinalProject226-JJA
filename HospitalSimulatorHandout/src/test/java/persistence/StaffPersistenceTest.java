@@ -1,6 +1,7 @@
 package persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -41,5 +42,19 @@ class StaffPersistenceTest {
         assertEquals(2, loads.size());
         assertEquals(Integer.valueOf(0), loads.get("00001"));
         assertEquals(Integer.valueOf(3), loads.get("00002"));
+    }
+
+    @Test
+    void rejectsNullCaseLoadWhenLoading() throws Exception {
+        DatabaseManager database = new DatabaseManager(tempDir.resolve("null-case-load.db"));
+        try (Connection connection = database.openConnection();
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO staff (staff_id, name, seniority, case_load) "
+                    + "VALUES ('00001', 'Dana Whitfield', 'TECH', NULL)");
+        }
+
+        try (Connection connection = database.openConnection()) {
+            assertThrows(PersistenceException.class, () -> new StaffRepository().loadAll(connection));
+        }
     }
 }

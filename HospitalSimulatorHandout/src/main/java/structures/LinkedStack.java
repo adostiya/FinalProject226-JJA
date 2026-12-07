@@ -17,7 +17,6 @@ public class LinkedStack<T> {
     private int size;
 
     public void push(T item) {
-        // TODO: Reject null items, then link a new node at the top and update size.
         if (item == null) {
             throw new IllegalArgumentException();
         }
@@ -30,7 +29,6 @@ public class LinkedStack<T> {
     }
 
     public T pop() {
-        // TODO: Remove and return the top item, or return null when empty.
         if (isEmpty()) {
             return null;
         }
@@ -43,18 +41,15 @@ public class LinkedStack<T> {
     }
 
     public T peek() {
-        // TODO: Return the top item without removing it, or null when empty.
         if (isEmpty()) return null;
         return top.data;
     }
 
     public boolean isEmpty() {
-        // TODO: Determine whether the stack contains any items.
         return size == 0;
     }
 
     public int size() {
-        // TODO: Return the number of stacked items.
         return size;
     }
 
@@ -70,7 +65,6 @@ public class LinkedStack<T> {
 
     @Override
     public String toString() {
-        // TODO: Build [top, next, ...] by traversing the stack without changing it.
         StringBuilder result = new StringBuilder();
         result.append("[");
         Node current = top;

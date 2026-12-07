@@ -50,7 +50,7 @@ public class StaffRepository {
                     throw new PersistenceException("Saved staff " + id + " has no seniority.", exception);
                 }
                 StaffMember member = new StaffMember(id, rows.getString("name"), seniority,
-                        rows.getInt("case_load"));
+                        Validation.requiredInt(rows, "case_load", "Saved staff " + id));
                 Validation.staff(member);
                 roster.addStaff(member);
             }

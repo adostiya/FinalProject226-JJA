@@ -1,6 +1,7 @@
 package persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -49,5 +50,22 @@ class WaitingRoomPersistenceTest {
         }
         assertEquals(Arrays.asList("P00004", "P00002", "P00003", "P00001"), ids);
         assertEquals("P00004", loaded.nextPatient().getPatientID());
+    }
+
+    @Test
+    void rejectsNullSavedLanePosition() throws Exception {
+        DatabaseManager database = new DatabaseManager(tempDir.resolve("null-lane-position.db"));
+        PatientRegistry registry = new PatientRegistry();
+        registry.addPatient(patient("P00001", 2));
+        try (Connection connection = database.openConnection();
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO waiting_room (patient_id, triage_level, lane_position) "
+                    + "VALUES ('P00001', 2, NULL)");
+        }
+
+        try (Connection connection = database.openConnection()) {
+            assertThrows(PersistenceException.class,
+                    () -> new WaitingRoomRepository().loadAll(connection, registry));
+        }
     }
 }

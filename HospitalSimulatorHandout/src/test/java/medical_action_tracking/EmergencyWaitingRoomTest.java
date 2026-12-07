@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import patient_intake.Patient;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EmergencyWaitingRoomTest {
     @Test
@@ -44,6 +45,12 @@ class EmergencyWaitingRoomTest {
         assertFalse(waitingRoom.addPatient(patient("P00999", 5)));
         assertEquals(0, waitingRoom.size());
         assertTrue(waitingRoom.isEmpty());
+    }
+
+    @Test
+    void rejectsNonPositiveLaneCapacity() {
+        assertThrows(IllegalArgumentException.class, () -> new EmergencyWaitingRoom(0));
+        assertThrows(IllegalArgumentException.class, () -> new EmergencyWaitingRoom(-1));
     }
 
     private Patient patient(String patientID, int triageLevel) {

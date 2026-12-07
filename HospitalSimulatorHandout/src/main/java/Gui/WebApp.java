@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import serialization.Json;
 
 /** Browser-hosted hospital application used when Swing has no desktop display. */
 public final class WebApp {
@@ -79,15 +80,16 @@ public final class WebApp {
 
             String form = new String(body, StandardCharsets.UTF_8);
             String message = hospital.perform(path.substring("/api/".length()), parseForm(form));
-            sendJson(exchange, 200, "{\"message\":" + jsonString(message)
+            sendJson(exchange, 200, "{\"message\":" + Json.quote(message)
                     + ",\"state\":" + hospital.getStateJson() + "}");
         } catch (java.util.NoSuchElementException exception) {
-            sendJson(exchange, 409, "{\"error\":" + jsonString(exception.getMessage()) + "}");
+            sendJson(exchange, 409, "{\"error\":" + Json.quote(exception.getMessage()) + "}");
         } catch (IllegalArgumentException exception) {
-            sendJson(exchange, 400, "{\"error\":" + jsonString(exception.getMessage()) + "}");
+            sendJson(exchange, 400, "{\"error\":" + Json.quote(exception.getMessage()) + "}");
         } catch (Exception exception) {
             exception.printStackTrace(System.err);
-            sendJson(exchange, 500, "{\"error\":" + jsonString("Operation failed: " + exception.getMessage()) + "}");
+            sendJson(exchange, 500, "{\"error\":"
+                    + Json.quote("Operation failed: " + exception.getMessage()) + "}");
         }
     }
 
@@ -101,25 +103,6 @@ public final class WebApp {
             fields.put(key, value);
         }
         return fields;
-    }
-
-    private static String jsonString(String value) {
-        if (value == null) return "null";
-        StringBuilder json = new StringBuilder("\"");
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-            switch (character) {
-                case '"': json.append("\\\""); break;
-                case '\\': json.append("\\\\"); break;
-                case '\n': json.append("\\n"); break;
-                case '\r': json.append("\\r"); break;
-                case '\t': json.append("\\t"); break;
-                default:
-                    if (character < 0x20) json.append(String.format("\\u%04x", (int) character));
-                    else json.append(character);
-            }
-        }
-        return json.append('"').toString();
     }
 
     private static void sendJson(HttpExchange exchange, int status, String json) throws IOException {
@@ -160,7 +143,7 @@ public final class WebApp {
               </style>
             </head>
             <body>
-            <header><strong>✚ Northstar Medical</strong><span>Emergency Operations · SQLite connected</span></header>
+            <header><strong>✚ Waukesha Whales Medical Center</strong><span>Emergency Operations · SQLite connected</span></header>
             <nav id="tabs"></nav>
             <main>
               <section class="page" id="waiting"><p class="muted">LIVE OPERATIONS</p><h1>Waiting Room</h1>

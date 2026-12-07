@@ -35,7 +35,6 @@ public class TreatmentHistory {
      * @return the newest record, or null when the log is empty
      */
     public TreatmentRecord undoLastAction() {
-        // TODO: Pop and return the newest record. Empty pop returns null.
         return allRecords.pop();
     }
 
@@ -43,7 +42,6 @@ public class TreatmentHistory {
      * Return the complete log newest-first without changing the stack.
      */
     public String displayHistory() {
-        // TODO: Use the stack's top-to-bottom string representation.
         return allRecords.toString();
     }
 
