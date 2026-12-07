@@ -16,6 +16,7 @@ A Java/Maven project that tracks patient intake, the emergency waiting room, sta
 Use JDK 17 or newer and Maven 3.9 or newer. The project compiles against the Java 17 API. Run commands from `HospitalSimulatorHandout/`:
 
 ```bash
+cd HospitalSimulatorHandout
 mvn clean compile
 mvn clean test
 mvn package
