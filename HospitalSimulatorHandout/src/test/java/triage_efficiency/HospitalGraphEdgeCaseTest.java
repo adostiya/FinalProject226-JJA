@@ -1,6 +1,7 @@
 package triage_efficiency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,5 +60,28 @@ class HospitalGraphEdgeCaseTest {
         HospitalGraph.Route route = graph.shortestRoute("North", "South").orElseThrow();
         assertEquals(List.of("North", "South"), route.getLocations());
         assertEquals(7, route.getTotalWeight());
+    }
+
+    @Test
+    void shortestRouteResultReturnsStructuredSuccessAndFailures() {
+        HospitalGraph graph = new HospitalGraph();
+        graph.addConnection("Entrance", "Triage", 4);
+        graph.addLocation("Storage");
+
+        HospitalGraph.RouteResult success =
+                graph.shortestRouteResult("Entrance", "Triage");
+        assertTrue(success.isSuccess());
+        assertEquals(List.of("Entrance", "Triage"), success.getRoute());
+        assertEquals(4L, success.getTotalWeight());
+
+        HospitalGraph.RouteResult unreachable =
+                graph.shortestRouteResult("Entrance", "Storage");
+        assertFalse(unreachable.isSuccess());
+        assertTrue(unreachable.getMessage().contains("No route exists"));
+
+        HospitalGraph.RouteResult invalid =
+                graph.shortestRouteResult("Entrance", "Unknown");
+        assertFalse(invalid.isSuccess());
+        assertTrue(invalid.getMessage().contains("Unknown"));
     }
 }

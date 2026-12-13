@@ -96,7 +96,70 @@ public final class HospitalGraph {
         return Optional.of(new Route(locations, totalWeight));
     }
 
+    public RouteResult shortestRouteResult(String start, String destination) {
+        if (start == null || start.trim().isEmpty()) {
+            return RouteResult.failure("Invalid start location: " + String.valueOf(start));
+        }
+        if (destination == null || destination.trim().isEmpty()) {
+            return RouteResult.failure("Invalid destination location: " + String.valueOf(destination));
+        }
+        if (!adjacency.containsKey(start)) {
+            return RouteResult.failure("Invalid location: " + start);
+        }
+        if (!adjacency.containsKey(destination)) {
+            return RouteResult.failure("Invalid location: " + destination);
+        }
+
+        Optional<Route> route = shortestRoute(start, destination);
+        if (route.isEmpty()) {
+            return RouteResult.failure(
+                    "No route exists from " + start + " to " + destination + ".");
+        }
+
+        Route found = route.get();
+        return RouteResult.success(found.getLocations(), found.getTotalWeight(),
+                "Route found.");
+    }
+
     private record Candidate(String location, long distance) {
+    }
+
+    public static final class RouteResult {
+        private final boolean success;
+        private final List<String> route;
+        private final long totalWeight;
+        private final String message;
+
+        private RouteResult(boolean success, List<String> route, long totalWeight, String message) {
+            this.success = success;
+            this.route = Collections.unmodifiableList(new ArrayList<>(route));
+            this.totalWeight = totalWeight;
+            this.message = message;
+        }
+
+        public static RouteResult success(List<String> route, long totalWeight, String message) {
+            return new RouteResult(true, route, totalWeight, message);
+        }
+
+        public static RouteResult failure(String message) {
+            return new RouteResult(false, Collections.emptyList(), 0L, message);
+        }
+
+        public boolean isSuccess() {
+            return success;
+        }
+
+        public List<String> getRoute() {
+            return route;
+        }
+
+        public long getTotalWeight() {
+            return totalWeight;
+        }
+
+        public String getMessage() {
+            return message;
+        }
     }
 
     public static final class Route {

@@ -127,7 +127,7 @@ Before splitting up implementation work, spend a short, focused block checking w
 * Keep it time-boxed. Aim to finish before feature branches start.
 * Review the findings together in one meeting and record each decision as adopt, build, or defer, with a reason.
 * Add any adopted dependency through the build file in a pull request, not by copying jar files into the repo.
-* Wrap adopted modules in our own classes where practical, and note them in `SETUP.md`.
+* Wrap adopted modules in our own classes where practical, and document them in the root `README.md`.
 * Do not adopt anything that only one person understands.
 
 ---
@@ -180,7 +180,7 @@ Use whichever IDE you like (IntelliJ IDEA, VS Code, or Eclipse), but the project
 | **Data storage** | File-based data or a local database, as chosen in Phase 1. | Sample data loads using repository-relative paths. |
 | **IDE settings** | Personal preference; share settings only where helpful. | Nothing in `.idea`, `.vscode`, `bin`, `out`, or `target` is needed to run the project. |
 
-* Write a `SETUP.md` covering prerequisites, install checks, cloning, and the build, test, and run commands, plus fixes for common problems.
+* Update the root `README.md` with prerequisites, install checks, cloning, build/test/run commands, and fixes for common problems.
 * Use relative paths such as `data/hospital-layout.csv`. Avoid paths like `C:\Users\Name\Desktop\...` or `/Users/name/...`
 * Check line endings and file encoding. UTF-8 is recommended for source and data files.
 * Test the setup from a fresh clone in a second folder, not just your original working directory.
@@ -205,7 +205,6 @@ Start from the code organization proposed in Phase 1 and adjust names as needed.
 ```text
 CSC226-Hospital-System-TeamName/
 ├── README.md
-├── SETUP.md
 ├── CONTRIBUTING.md
 ├── docs/
 │   ├── milestone-1/
@@ -392,7 +391,7 @@ Use the same three-person split from section 7 so everyone still owns something 
 
 * Working GUI with fictional sample data, available in the shared repository.
 * Screenshots of each main screen, a patient intake, the waiting-room display, and the sample layout loading.
-* Run instructions that a teammate can follow without help (the `README` or `SETUP.md` is fine).
+* Run instructions that a teammate can follow without help (the root `README.md` is the main source).
 * Team roster listing each member and what they own.
 * A short progress report identifying completed and blocked work, using the table below.
 
@@ -437,7 +436,7 @@ Use the same three-person split from section 7 so everyone still owns something 
 * \[ \] Prep research completed and decisions logged
 * \[ \] Private GitHub repository shared with everyone who needs access
 * \[ \] Each member completed a branch, pull request, review, and merge
-* \[ \] `SETUP.md` works from a fresh clone
+* \[ \] The root `README.md` works from a fresh clone
 * \[ \] Agreed project structure is committed
 * \[ \] Owners and reviewers assigned for every major area
 * \[ \] GUI shell and sample data loader run

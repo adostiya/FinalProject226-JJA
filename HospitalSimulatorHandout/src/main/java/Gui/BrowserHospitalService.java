@@ -38,6 +38,21 @@ public final class BrowserHospitalService {
     public record WaitingPatient(String id, String name, String complaint, int triageLevel, int arrivalHour) {
     }
 
+    public record StaffSummary(String id, String name, String seniority, int workload) {
+    }
+
+    public record ActiveVisitSummary(
+            String visitId, String patientId, String patientName, String staffId, String staffName) {
+        @Override
+        public String toString() {
+            return visitId + " \u00B7 " + patientId + " " + patientName + " \u2014 " + staffName;
+        }
+    }
+
+    public record CareEntrySummary(
+            String visitId, String patientId, String description, String timestamp, String performedBy) {
+    }
+
     private final Path dataRoot = Paths.get(System.getProperty("hospital.root", "."))
             .toAbsolutePath().normalize();
     private final PersistenceService persistence = new PersistenceService(
@@ -172,6 +187,44 @@ public final class BrowserHospitalService {
                     patient.getTriageLevel(), patient.getArrivalHour()));
         }
         return waiting;
+    }
+
+    public synchronized List<StaffSummary> getStaffSummary() {
+        List<StaffSummary> staff = new ArrayList<>();
+        for (StaffMember member : requireSnapshot().getRoster().getAllStaff()) {
+            staff.add(new StaffSummary(member.getStaffId(), member.getName(),
+                    member.getSeniority().name(), member.getCaseLoad()));
+        }
+        return List.copyOf(staff);
+    }
+
+    public synchronized List<ActiveVisitSummary> getActiveVisits() {
+        HospitalSnapshot snapshot = requireSnapshot();
+        Map<String, String> staffNames = new HashMap<>();
+        for (StaffMember member : snapshot.getRoster().getAllStaff()) {
+            staffNames.put(member.getStaffId(), member.getName());
+        }
+
+        List<ActiveVisitSummary> activeVisits = new ArrayList<>();
+        for (Visit visit : snapshot.getVisits()) {
+            if (visit.getStatus() != VisitStatus.ASSIGNED) {
+                continue;
+            }
+            Patient patient = visit.getPatient();
+            activeVisits.add(new ActiveVisitSummary(visit.getVisitId(), visit.getPatientID(),
+                    patient.getFirstName() + " " + patient.getLastName(), visit.getAssignedStaffId(),
+                    staffNames.getOrDefault(visit.getAssignedStaffId(), "Unknown staff")));
+        }
+        return List.copyOf(activeVisits);
+    }
+
+    public synchronized List<CareEntrySummary> getCareHistory() {
+        List<CareEntrySummary> entries = new ArrayList<>();
+        for (TreatmentRecord record : requireSnapshot().getHistory().getRecordsNewestFirst()) {
+            entries.add(new CareEntrySummary(record.getVisitId(), record.getPatientID(),
+                    record.getTreatmentName(), record.getTimestamp(), record.getPerformedBy()));
+        }
+        return List.copyOf(entries);
     }
 
     public synchronized String getLayoutSummary() {
@@ -328,8 +381,11 @@ public final class BrowserHospitalService {
         String start = value(fields, "start");
         String destination = value(fields, "destination");
         LayoutData layout = requireSnapshot().getLayout();
-        if (!layout.hasLocation(start) || !layout.hasLocation(destination)) {
-            throw new IllegalArgumentException("Choose valid start and destination locations.");
+        if (!layout.hasLocation(start)) {
+            throw new IllegalArgumentException("Invalid start location: " + start);
+        }
+        if (!layout.hasLocation(destination)) {
+            throw new IllegalArgumentException("Invalid destination location: " + destination);
         }
         if (start.equals(destination)) return "Already at " + start + ". Total weight: 0.";
 

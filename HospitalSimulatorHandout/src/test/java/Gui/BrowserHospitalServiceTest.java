@@ -5,10 +5,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.swing.JButton;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -111,6 +117,204 @@ class BrowserHospitalServiceTest {
                 "age", "38",
                 "complaint", "Minor burn",
                 "triage", "1")));
+    }
+
+    @Test
+    void routingNamesTheInvalidLocation() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+
+        IllegalArgumentException startError = assertThrows(IllegalArgumentException.class,
+                () -> hospital.perform("route", Map.of(
+                        "start", "Unknown Start",
+                        "destination", "Radiology")));
+        assertTrue(startError.getMessage().contains("Unknown Start"));
+
+        IllegalArgumentException destinationError = assertThrows(IllegalArgumentException.class,
+                () -> hospital.perform("route", Map.of(
+                        "start", "Entrance",
+                        "destination", "Unknown Destination")));
+        assertTrue(destinationError.getMessage().contains("Unknown Destination"));
+    }
+
+    @Test
+    void recordingCareDoesNotRemovePatientsFromWaitingQueues() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        List<String> waitingBefore = hospital.getWaitingPatients().stream()
+                .map(BrowserHospitalService.WaitingPatient::id)
+                .toList();
+
+        assertFalse(waitingBefore.isEmpty());
+        hospital.perform("care", Map.of(
+                "patient", "P00006",
+                "care", "Routine assessment"));
+
+        assertEquals(waitingBefore, hospital.getWaitingPatients().stream()
+                .map(BrowserHospitalService.WaitingPatient::id)
+                .toList());
+    }
+
+    @Test
+    void staffAndHistorySummariesReflectWorkflowAndSqliteReload() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        Map<String, Integer> workloadsBefore = hospital.getStaffSummary().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        BrowserHospitalService.StaffSummary::id,
+                        BrowserHospitalService.StaffSummary::workload));
+        hospital.perform("assign", Map.of("seniority", "NURSE"));
+        BrowserHospitalService.ActiveVisitSummary activeVisit = hospital.getActiveVisits().stream()
+                .filter(visit -> visit.patientId().equals("P00004"))
+                .findFirst()
+                .orElseThrow();
+        int assignedWorkload = hospital.getStaffSummary().stream()
+                .filter(member -> member.id().equals(activeVisit.staffId()))
+                .findFirst()
+                .orElseThrow().workload();
+        assertEquals(workloadsBefore.get(activeVisit.staffId()) + 1, assignedWorkload);
+
+        hospital.perform("care", Map.of(
+                "patient", activeVisit.patientId(),
+                "care", "Care entry shown in Swing"));
+        BrowserHospitalService.CareEntrySummary newestCare = hospital.getCareHistory().get(0);
+        assertEquals(activeVisit.visitId(), newestCare.visitId());
+        assertEquals(activeVisit.patientId(), newestCare.patientId());
+        assertEquals("Care entry shown in Swing", newestCare.description());
+
+        hospital.perform("save", Map.of());
+        BrowserHospitalService reloaded = new BrowserHospitalService();
+        assertEquals("Care entry shown in Swing", reloaded.getCareHistory().get(0).description());
+        assertTrue(reloaded.getActiveVisits().stream()
+                .anyMatch(visit -> visit.visitId().equals(activeVisit.visitId())));
+
+        reloaded.perform("complete", Map.of("patient", activeVisit.patientId()));
+        assertFalse(reloaded.getActiveVisits().stream()
+                .anyMatch(visit -> visit.visitId().equals(activeVisit.visitId())));
+        assertEquals(workloadsBefore.get(activeVisit.staffId()), reloaded.getStaffSummary().stream()
+                .filter(member -> member.id().equals(activeVisit.staffId()))
+                .findFirst()
+                .orElseThrow()
+                .workload());
+    }
+
+    @Test
+    void swingStaffCarePanelRunsLiveWorkflowActions() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        AtomicReference<StaffCarePanel> panelReference = new AtomicReference<>();
+        AtomicReference<String> statusMessage = new AtomicReference<>();
+
+        SwingUtilities.invokeAndWait(() -> {
+            StaffCarePanel panel = new StaffCarePanel(new UI.StatusSink() {
+                @Override
+                public void success(String message) {
+                    statusMessage.set(message);
+                }
+
+                @Override
+                public void error(String message) {
+                    statusMessage.set(message);
+                }
+            }, hospital, () -> panelReference.get().refresh());
+            panelReference.set(panel);
+
+            int waitingBefore = hospital.getWaitingPatients().size();
+            findButton(panel, "Assign next patient").doClick();
+            assertEquals(waitingBefore - 1, hospital.getWaitingPatients().size());
+
+            findTextField(panel).setText("Swing panel care entry");
+            findButton(panel, "Record care").doClick();
+            BrowserHospitalService.CareEntrySummary recordedCare = hospital.getCareHistory().get(0);
+            assertEquals("Swing panel care entry", recordedCare.description());
+
+            findButton(panel, "Complete visit").doClick();
+            assertFalse(hospital.getActiveVisits().stream()
+                    .anyMatch(visit -> visit.patientId().equals(recordedCare.patientId())));
+            assertTrue(statusMessage.get().contains("Completed visit"));
+        });
+    }
+
+    @Test
+    void swingHistoryPanelUsesLiveUndoSaveAndReloadActions() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        AtomicReference<HistoryPersistencePanel> panelReference = new AtomicReference<>();
+
+        SwingUtilities.invokeAndWait(() -> {
+            HistoryPersistencePanel panel = new HistoryPersistencePanel(
+                    new UI.StatusSink() {
+                        @Override
+                        public void success(String message) {
+                        }
+
+                        @Override
+                        public void error(String message) {
+                            throw new AssertionError(message);
+                        }
+                    }, hospital, () -> panelReference.get().refresh());
+            panelReference.set(panel);
+
+            int initialCount = hospital.getCareHistory().size();
+            findButton(panel, "Undo newest entry").doClick();
+            assertEquals(initialCount - 1, hospital.getCareHistory().size());
+
+            findButton(panel, "Save to SQLite").doClick();
+            try {
+                hospital.perform("care", Map.of(
+                        "patient", "P00006",
+                        "care", "Unsaved care entry"));
+            } catch (Exception exception) {
+                throw new AssertionError(exception);
+            }
+            assertEquals("Unsaved care entry", hospital.getCareHistory().get(0).description());
+
+            findButton(panel, "Reload from SQLite").doClick();
+            assertFalse(hospital.getCareHistory().stream()
+                    .anyMatch(entry -> "Unsaved care entry".equals(entry.description())));
+            assertEquals(initialCount - 1, hospital.getCareHistory().size());
+        });
+    }
+
+    private JButton findButton(Container container, String text) {
+        JButton found = findButtonOrNull(container, text);
+        if (found == null) {
+            throw new AssertionError("Could not find button: " + text);
+        }
+        return found;
+    }
+
+    private JButton findButtonOrNull(Container container, String text) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JButton button && text.equals(button.getText())) {
+                return button;
+            }
+            if (component instanceof Container child) {
+                JButton found = findButtonOrNull(child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private JTextField findTextField(Container container) {
+        JTextField found = findTextFieldOrNull(container);
+        if (found == null) {
+            throw new AssertionError("Could not find text field.");
+        }
+        return found;
+    }
+
+    private JTextField findTextFieldOrNull(Container container) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JTextField field) {
+                return field;
+            }
+            if (component instanceof Container child) {
+                JTextField found = findTextFieldOrNull(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private String activeAssignments(String stateJson) {

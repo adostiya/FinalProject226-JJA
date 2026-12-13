@@ -4,7 +4,7 @@
 
 You are building the first module of a larger Emergency Room simulator. This week focuses on modeling patients, storing them in an array-backed registry, reading sample data, and testing your work.
 
-For Java, Maven, package, IDE, and troubleshooting guidance, see [DevelopmentEnvironment.md](../../../../DevelopmentEnvironment.md).
+For Java, Maven, package, IDE, and troubleshooting guidance, see the root [README.md](../../../../README.md).
 
 ## Required Work: 80%
 
