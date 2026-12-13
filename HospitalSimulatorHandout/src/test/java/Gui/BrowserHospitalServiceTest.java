@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
@@ -37,6 +38,66 @@ class BrowserHospitalServiceTest {
         Path targetLayout = temporaryDirectory.resolve("data/sample/hospital-layout.csv");
         Files.createDirectories(targetLayout.getParent());
         Files.copy(sampleLayout, targetLayout);
+    }
+
+    @Test
+    void applicationStartupStartsWithoutPatientsOrAssignedVisits() throws Exception {
+        Path savedLayout = temporaryDirectory.resolve("data/live/hospital-layout.csv");
+        Files.createDirectories(savedLayout.getParent());
+        Files.copy(Path.of("data", "sample", "hospital-layout.csv"), savedLayout);
+        BrowserHospitalService hospital = BrowserHospitalService.withEmptyStart();
+
+        assertTrue(hospital.getWaitingPatients().isEmpty());
+        assertTrue(hospital.getActiveVisits().isEmpty());
+        assertTrue(hospital.getCareHistory().isEmpty());
+        assertEquals(5, hospital.getStaffSummary().size());
+        assertTrue(hospital.getStaffSummary().stream().allMatch(staff -> staff.workload() == 0));
+        assertTrue(hospital.getLayoutSummary().contains("12 locations, 16 connections"));
+
+        BrowserHospitalService reloaded = BrowserHospitalService.withEmptyStart();
+        assertTrue(reloaded.getWaitingPatients().isEmpty());
+        assertTrue(reloaded.getActiveVisits().isEmpty());
+        assertTrue(reloaded.getCareHistory().isEmpty());
+    }
+
+    @Test
+    void swingSearchDoesNotDisplayUnregisteredWireframePatients() throws Exception {
+        BrowserHospitalService hospital = BrowserHospitalService.withEmptyStart();
+        AtomicReference<String> statusMessage = new AtomicReference<>();
+        AtomicReference<SearchPanel> panelReference = new AtomicReference<>();
+
+        SwingUtilities.invokeAndWait(() -> {
+            SearchPanel panel = new SearchPanel(new UI.StatusSink() {
+                @Override
+                public void success(String message) {
+                    statusMessage.set(message);
+                }
+
+                @Override
+                public void error(String message) {
+                    statusMessage.set(message);
+                }
+            }, hospital);
+            panelReference.set(panel);
+            findTextField(panel).setText("P00002");
+            findButton(panel, "Search").doClick();
+            assertTrue(statusMessage.get().contains("No patient found"));
+            assertEquals("", findTextArea(panel).getText());
+        });
+
+        hospital.perform("register", Map.of(
+                "id", "P00002",
+                "first", "Alex",
+                "last", "Rivera",
+                "age", "27",
+                "complaint", "Headache",
+                "triage", "2"));
+        SwingUtilities.invokeAndWait(() -> {
+            findButton(panelReference.get(), "Search").doClick();
+            assertTrue(statusMessage.get().contains("Found patient P00002"));
+            assertTrue(findTextArea(panelReference.get()).getText().contains("Alex Rivera"));
+            assertFalse(findTextArea(panelReference.get()).getText().contains("Jonas Okafor"));
+        });
     }
 
     @AfterEach
@@ -423,6 +484,36 @@ class BrowserHospitalServiceTest {
             throw new AssertionError("Could not find text field.");
         }
         return found;
+    }
+
+    private JTextArea findTextArea(Container container) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JTextArea area) {
+                return area;
+            }
+            if (component instanceof Container child) {
+                JTextArea found = findTextAreaOrNull(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        throw new AssertionError("Could not find text area.");
+    }
+
+    private JTextArea findTextAreaOrNull(Container container) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JTextArea area) {
+                return area;
+            }
+            if (component instanceof Container child) {
+                JTextArea found = findTextAreaOrNull(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private JTextField findTextFieldOrNull(Container container) {

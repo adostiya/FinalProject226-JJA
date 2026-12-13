@@ -3,13 +3,14 @@ package Gui;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.util.Optional;
 
-/** Wireframe B (Search tab): Patient ID field, Search button, large read-only result area. */
+/** Patient ID search backed by the current hospital service state. */
 public class SearchPanel extends JPanel {
     private final UI.HintField idField = UI.field("", "e.g. P00002");
     private final JTextArea result = new JTextArea();
 
-    public SearchPanel(UI.StatusSink status) {
+    public SearchPanel(UI.StatusSink status, BrowserHospitalService hospital) {
         setOpaque(false);
         setLayout(new BorderLayout());
 
@@ -66,10 +67,11 @@ public class SearchPanel extends JPanel {
         search.addActionListener(e -> {
             String id = idField.getText().trim();
             if (id.isEmpty()) { status.error("Enter a patient ID to search."); return; }
-            if (id.equalsIgnoreCase("P00002")) {          // wireframe sample data (from the PDF)
-                result.setText(SAMPLE);
+            Optional<BrowserHospitalService.PatientSearchSummary> found = hospital.searchPatient(id);
+            if (found.isPresent()) {
+                result.setText(format(found.get()));
                 result.setCaretPosition(0);
-                status.success("Found patient P00002.");
+                status.success("Found patient " + found.get().patientId() + ".");
             } else {
                 result.setText("");
                 status.error("No patient found with ID " + id + ".");
@@ -77,20 +79,30 @@ public class SearchPanel extends JPanel {
         });
     }
 
-    private static final String SAMPLE =
-            "PATIENT\n"
-          + "  ID:               P00002\n"
-          + "  Name:             Jonas Okafor\n"
-          + "  Age:              61\n\n"
-          + "VISIT\n"
-          + "  Visit ID:         V00002\n"
-          + "  Status:           ASSIGNED\n"
-          + "  Triage level:     2\n"
-          + "  Chief complaint:  Chest tightness\n"
-          + "  Arrival:          2026-11-18 08:20\n"
-          + "  Staff:            Rita Shah (00004)\n"
-          + "  Location:         Triage\n\n"
-          + "CARE ENTRIES (oldest first)\n"
-          + "  1. 2026-11-18 08:25  Vital signs check  \u2014 00004\n"
-          + "  2. 2026-11-18 08:40  ECG recorded       \u2014 00004\n";
+    private String format(BrowserHospitalService.PatientSearchSummary patient) {
+        StringBuilder text = new StringBuilder("PATIENT\n")
+                .append("  ID:               ").append(patient.patientId()).append('\n')
+                .append("  Name:             ").append(patient.patientName()).append('\n')
+                .append("  Age:              ").append(patient.age()).append('\n')
+                .append("  Stage:            ").append(patient.currentStage()).append("\n\n")
+                .append("VISIT\n")
+                .append("  Visit ID:         ").append(patient.visitId()).append('\n')
+                .append("  Status:           ").append(patient.visitStatus()).append('\n')
+                .append("  Triage level:     ").append(patient.triageLevel()).append('\n')
+                .append("  Chief complaint:  ").append(patient.complaint()).append('\n')
+                .append("  Staff:            ").append(patient.staffName()).append('\n')
+                .append("  Location:         ").append(patient.location()).append("\n\n")
+                .append("CARE ENTRIES\n");
+        if (patient.careEntries().isEmpty()) {
+            text.append("  No care entries.\n");
+        } else {
+            for (int i = 0; i < patient.careEntries().size(); i++) {
+                BrowserHospitalService.CareEntrySummary entry = patient.careEntries().get(i);
+                text.append("  ").append(i + 1).append(". ").append(entry.timestamp())
+                        .append("  ").append(entry.description())
+                        .append("  \u2014 ").append(entry.performedBy()).append('\n');
+            }
+        }
+        return text.toString();
+    }
 }

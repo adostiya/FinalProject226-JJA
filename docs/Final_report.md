@@ -38,7 +38,7 @@ Capture the Waiting Room after three fictional patients are registered. Show all
 
 **[SCREENSHOT REQUIRED: Screenshot 2 – Patient Search and Staff Assignment]**
 
-Show a patient search result with patient ID and current Visit ID/status, then the Staff & Care roster after assignment. Show the selected staff member’s ID/name and workload changing from 0 to 1 for the demonstration assignment. For a fresh sample database, assigning patient `P00004` at minimum seniority `NURSE` selects staff `00003` (Omar Haddad), whose sample workload is 0.
+Show a patient search result with patient ID and current Visit ID/status, then the Staff & Care roster after assignment. For a clean application start, register `P00009`, search it, and assign it at minimum seniority `NURSE`: Visit `V00001` should be assigned to staff `00002` (Nina Park), and her workload should change from 0 to 1.
 
 **[SCREENSHOT REQUIRED: Screenshot 3 – Care Action and Recent History]**
 
@@ -107,13 +107,14 @@ Swing panels and the browser UI call `BrowserHospitalService`. Queue selection i
 | Care does not clear waiting queues | Record care while patients remain queued and compare the queue before and after. | `BrowserHospitalServiceTest.recordingCareDoesNotRemovePatientsFromWaitingQueues`. | Pass. |
 | Duplicate patient rejection | Register the ID once, try it again, and compare the complete valid state before/after rejection. | `BrowserHospitalServiceTest.registrationRejectsDuplicatePatientIdsWithoutChangingState`. | Pass. |
 | Swing Navigation Visit controls | Populate from current assigned Visits, use the Visit's actual location, and move it to a valid location. | `BrowserHospitalServiceTest.swingNavigationUsesLiveVisitsAndMovesTheSelectedVisit`; `BrowserHospitalServiceTest.activeVisitCanMoveToValidLocationAndMovementPersists`. | Pass. |
+| Clean application startup | Start with no seeded patients, Visits, waiting patients, or care records; verify staff workload is zero and state remains empty after reload. | `BrowserHospitalServiceTest.applicationStartupStartsWithoutPatientsOrAssignedVisits`. | Pass. |
 | Staff selection and tie-breakers | Check qualified staff, workload, seniority, and ID order. | `StaffRosterTest.assignPicksLeastLoadedQualified`; `StaffMemberTest.equalLoadBrokenByStaffId`. | Pass. |
 | Unavailable staff | Assign when no qualified staff exists. | `StaffRosterTest.assignWithNoQualifiedStaffThrows`; `StaffRosterTest.assignWithEmptyRosterThrows`. | Pass. |
 | Exactly-once workload release | Complete, repeat completion, and verify workload remains zero. | `BrowserHospitalServiceTest.workflowAndAssignmentsSurviveSavingAndReloadingFromSqlite`; `StaffRosterTest.releaseNeverDropsBelowZero`. | Pass. |
 
 ### Persistence and reconstruction
 
-Persistence means rebuilding the state in a **new service instance**, not merely writing files. `service.PersistenceService` coordinates `persistence.DatabaseManager`, `PatientRepository`, `StaffRepository`, `WaitingRoomRepository`, `VisitRepository`, and `LayoutRepository`. `SampleDataLoader` creates fictional sample data when the database has no patients. SQLite stores patient, staff, Visit, queue, assignment, and care data; `data/live/hospital-layout.csv` stores the saved layout.
+Persistence means rebuilding the state in a **new service instance**, not merely writing files. `service.PersistenceService` coordinates `persistence.DatabaseManager`, `PatientRepository`, `StaffRepository`, `WaitingRoomRepository`, `VisitRepository`, and `LayoutRepository`. The graphical application creates an empty patient/Visit snapshot with five zero-workload staff when the database has no records; `SampleDataLoader` remains available for fictional test fixtures. SQLite stores patient, staff, Visit, queue, assignment, and care data; `data/live/hospital-layout.csv` stores the saved layout.
 
 | State | What Must Be Restored | How It Is Verified |
 |---|---|---|
@@ -139,7 +140,7 @@ The Maven project is in `HospitalSimulatorHandout/`. From the repository root, r
 cd HospitalSimulatorHandout && mvn clean test
 ```
 
-The command was run from the repository root on December 13, 2026: **131 tests passed, 0 failed, 0 errors, 0 skipped**.
+The command was run from the repository root on December 13, 2026: **133 tests passed, 0 failed, 0 errors, 0 skipped**.
 
 Build and package commands, launched from the repository root:
 
@@ -165,10 +166,10 @@ The planned video is **4 minutes 30 seconds** total.
 | # | What the Video Shows | Actions | Visible Result | Requirement | Approx. Time |
 |---:|---|---|---|---|---:|
 | 1 | Application startup and overview. | From the repository root, run `cd HospitalSimulatorHandout && mvn exec:java -Dexec.mainClass=Gui.App`; open the application and identify Waiting Room, Patient Intake, Staff & Care, Navigation, and History. | Connected application and layout summary: 12 locations and 16 connections. | Launch and project overview. | 0:30 |
-| 2 | Registration, triage, search, and assignment. | In a clean sample state, register fictional `P00009` and `P00010` at triage 2 and `P00011` at triage 3. Show queues, search `P00004`, then assign next with minimum seniority `NURSE`. | Patients appear once; `P00009` remains before `P00010` in their lane. Search shows Visit `V00004`. Assignment selects `00003` Omar Haddad; workload changes from 0 to 1. | Intake, triage priority/FIFO, lookup, deterministic assignment. | 1:20 |
-| 3 | Care action and recent history. | Select the active `P00004` Visit and record fictional care, for example “Wound cleaned.” | Visit-linked entry shows `P00004`, `V00004`, staff `00003`, and appears first in newest-first history. | Care record and global history. | 0:40 |
+| 2 | Registration, triage, search, and assignment. | From the empty start, register fictional `P00009` and `P00010` at triage 2 and `P00011` at triage 3. Show queues, search `P00009`, then assign next with minimum seniority `NURSE`. | Patients appear once; `P00009` remains before `P00010` in their lane. Search shows Visit `V00001`. Assignment selects `00002` Nina Park; workload changes from 0 to 1. | Intake, triage priority/FIFO, lookup, deterministic assignment. | 1:20 |
+| 3 | Care action and recent history. | Select the active `P00009` Visit and record fictional care, for example “Initial assessment.” | Visit-linked entry shows `P00009`, `V00001`, staff `00002`, and appears first in newest-first history. | Care record and global history. | 0:40 |
 | 4 | Shortest route. | Select `Entrance` and `Radiology`; calculate the route. | `Entrance → Waiting Room → Triage → Elevator Lobby → Radiology`, total weight 18. | Dijkstra and weighted route display. | 0:45 |
-| 5 | Completion, repeated completion, reload, and controlled failure. | Complete `P00004`; repeat the same request with `curl -i -X POST --data-urlencode "patient=P00004" http://localhost:8080/api/complete`. Save to SQLite, reload, then request an invalid route using `curl -i -X POST --data-urlencode "start=Unknown Wing" --data-urlencode "destination=Radiology" http://localhost:8080/api/route`. | First completion releases workload once; repeat and invalid-location requests return controlled errors. After reload, completed Visit and care history remain. | Exactly-once release, reconstruction, controlled failure. | 1:15 |
+| 5 | Completion, repeated completion, reload, and controlled failure. | Complete `P00009`; repeat the same request with `curl -i -X POST --data-urlencode "patient=P00009" http://localhost:8080/api/complete`. Save to SQLite, reload, then request an invalid route using `curl -i -X POST --data-urlencode "start=Unknown Wing" --data-urlencode "destination=Radiology" http://localhost:8080/api/route`. | First completion releases workload once; repeat and invalid-location requests return controlled errors. After reload, completed Visit and care history remain. | Exactly-once release, reconstruction, controlled failure. | 1:15 |
 
 ### Team contributions and review evidence
 
@@ -203,5 +204,5 @@ No known test failures were found in the latest run. This does not establish tha
 | Concise PDF includes repository link, screenshots, test summary, structures, contributions, and limitations. | **Pending** PDF export and screenshot capture. |
 | Repository access works for the evaluator. | **Requires human action** because the repository is private. |
 | Video is 3–5 minutes and shows the submitted version. | **Pending** recording and review. |
-| Only fictional data appears. | **Verified for project sample data; keep all demo entries fictional.** |
+| Only fictional data appears. | **Verified for project fixtures; the graphical application starts empty. Keep all demo entries fictional.** |
 | Each member has a merged implementation contribution and code review. | **Verified** in PR #11, #14, #9, and #10 records. |

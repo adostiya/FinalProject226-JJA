@@ -14,7 +14,7 @@ public final class App {
     public static void main(String[] args) {
         try {
             configureDataRoot();
-            BrowserHospitalService hospital = new BrowserHospitalService();
+            BrowserHospitalService hospital = BrowserHospitalService.withEmptyStart();
             System.out.println(hospital.getLayoutSummary());
             if (GraphicsEnvironment.isHeadless()) {
                 WebApp.start(hospital);

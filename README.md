@@ -28,6 +28,7 @@ The application entry point is `Gui.App` in `HospitalSimulatorHandout/src/main/j
 - Complete a Visit and release staff workload exactly once.
 - Calculate valid, same-location, unreachable, invalid, and equal-cost routes.
 - Save state to SQLite and reconstruct it after reload or restart.
+- Start the graphical application with no preloaded patients or Visits; the staff roster starts with zero workload.
 
 ## Technology Stack
 
@@ -140,7 +141,7 @@ This runs the JUnit Jupiter suite through Maven Surefire.
 
 Latest independently verified result:
 
-- 131 tests run
+- 133 tests run
 - 0 failures
 - 0 errors
 - 0 skipped
@@ -156,18 +157,14 @@ The package command creates `target/HospitalSimulator-1.0-SNAPSHOT.jar`.
 
 ## How to Use the Application
 
-1. Start the application.
-2. Open the Waiting Room and Patient Intake tabs.
-3. Register a fictional patient with a valid `P` plus five-digit ID.
-4. Choose triage level 1 through 4.
-5. Search for the patient and confirm its Visit.
-6. Open Staff & Care and select the minimum qualifying seniority.
-7. Assign the next patient.
-8. Record a fictional care action and review the newest-first history.
-9. Open Navigation and select a start and destination.
-10. Complete the assigned Visit.
-11. Repeat completion to confirm the controlled error.
-12. Use Save to SQLite, reload or restart, and confirm the state is restored.
+1. Start the application. Patient intake, waiting queues, Visits, and care history are empty; the staff roster and hospital layout are ready.
+2. Register fictional patients with valid `P` plus five-digit IDs and triage levels 1 through 4.
+3. Search for a patient and confirm its Visit.
+4. Open Staff & Care, select the minimum qualifying seniority, and assign the next patient.
+5. Record a fictional care action and review the newest-first history.
+6. Open Navigation, select an active Visit, and choose a route or destination.
+7. Complete the assigned Visit and repeat completion to confirm the controlled error.
+8. Use Save to SQLite, reload or restart, and confirm the state is restored.
 
 The browser and Swing interfaces support the same staff and care workflow. Swing Navigation lists active Visits from the loaded hospital state, uses each Visit's current location for route planning, and updates the Visit and patient location when “Move visit here” is selected. The move is validated against the loaded hospital layout and persists with the Visit.
 
@@ -197,15 +194,15 @@ Saving reconstructs the application state across these records:
 
 Active assignments determine workloads after a reload. Staff workloads must match the number of assigned active Visits. Completing a Visit lowers workload only once.
 
-To start with fresh sample data:
+To reset the application to a clean start:
 
 1. Stop the application.
-2. Back up `data/hospital.db` if needed.
+2. Back up `data/hospital.db`.
 3. Remove `data/hospital.db`.
-4. Remove `data/live/hospital-layout.csv`.
-5. Restart the application.
+4. Keep `data/live/hospital-layout.csv` to preserve the saved hospital layout.
+5. Restart the application. It creates an empty patient/Visit state with five staff members at zero workload.
 
-The tests use temporary directories and do not normally modify the live database.
+The test suite uses `SampleDataLoader` for its fictional sample fixtures and temporary directories; it does not normally modify the live database.
 
 ## Development Environment
 
@@ -233,7 +230,7 @@ Common problems:
 - Screenshot placeholders remain in the final project report until real screenshots are captured.
 - The repository branch and accessible `main` branch must be checked before submission.
 - The PDF and demonstration video remain external deliverables.
-- No known test failure was found in the current 131-test suite. This does not prove that every possible environment or action is defect-free.
+- No known test failure was found in the current 133-test suite. This does not prove that every possible environment or action is defect-free.
 
 ## Team Members and Contributions
 
@@ -250,7 +247,7 @@ GitHub merge and review evidence should be checked before final submission becau
 Verified now:
 
 - Maven compile succeeds.
-- Maven test suite has 131 passing tests and no failures or skipped tests.
+- Maven test suite has 133 passing tests and no failures or skipped tests.
 - Maven package succeeds.
 - Browser application responds through the `/api/state` endpoint.
 - SQLite and layout persistence are implemented.

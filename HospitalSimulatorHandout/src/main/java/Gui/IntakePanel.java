@@ -37,7 +37,7 @@ public class IntakePanel extends JPanel {
         JPanel host = new JPanel(cl);
         host.setOpaque(false);
         host.add(UI.pinTopLeft(buildFormCard(), 640), "form");
-        host.add(UI.pinTopLeft(new SearchPanel(status), 640), "search");
+        host.add(UI.pinTopLeft(new SearchPanel(status, hospital), 640), "search");
 
         UI.UnderlineTab tNew = new UI.UnderlineTab("+  New patient intake", null);
         UI.UnderlineTab tSearch = new UI.UnderlineTab("Patient search", null);

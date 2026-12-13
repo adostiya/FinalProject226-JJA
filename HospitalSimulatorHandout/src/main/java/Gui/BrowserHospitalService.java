@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 
 /** Bridges browser requests to the existing hospital services and SQLite persistence. */
@@ -55,6 +56,15 @@ public final class BrowserHospitalService {
             String visitId, String patientId, String description, String timestamp, String performedBy) {
     }
 
+    public record PatientSearchSummary(
+            String patientId, String patientName, int age, String currentStage, String visitId,
+            String visitStatus, int triageLevel, String complaint, String staffName, String location,
+            List<CareEntrySummary> careEntries) {
+        public PatientSearchSummary {
+            careEntries = List.copyOf(careEntries);
+        }
+    }
+
     private final Path dataRoot = Paths.get(System.getProperty("hospital.root", "."))
             .toAbsolutePath().normalize();
     private final PersistenceService persistence = new PersistenceService(
@@ -62,10 +72,18 @@ public final class BrowserHospitalService {
     private HospitalGraph graph;
 
     public BrowserHospitalService() throws java.io.IOException {
+        this(true);
+    }
+
+    public static BrowserHospitalService withEmptyStart() throws java.io.IOException {
+        return new BrowserHospitalService(false);
+    }
+
+    private BrowserHospitalService(boolean loadSampleData) throws java.io.IOException {
         Path savedLayout = dataRoot.resolve(PersistenceService.LIVE_LAYOUT);
-        OperationResult result = Files.isRegularFile(savedLayout)
-                ? persistence.loadSavedData()
-                : persistence.loadSampleData();
+        OperationResult result = loadSampleData && !Files.isRegularFile(savedLayout)
+                ? persistence.loadSampleData()
+                : persistence.loadInitialData();
         if (!result.isSuccess()) {
             throw new java.io.IOException(result.getMessage());
         }
@@ -231,6 +249,35 @@ public final class BrowserHospitalService {
                     record.getTreatmentName(), record.getTimestamp(), record.getPerformedBy()));
         }
         return List.copyOf(entries);
+    }
+
+    public synchronized Optional<PatientSearchSummary> searchPatient(String patientId) {
+        String normalizedId = patientId == null ? "" : patientId.trim().toUpperCase(Locale.ROOT);
+        Patient patient = requireSnapshot().getPatients().getPatientByID(normalizedId);
+        if (patient == null) {
+            return Optional.empty();
+        }
+
+        Visit visit = findVisitByPatientId(normalizedId);
+        if (visit == null) {
+            throw new IllegalStateException("Patient " + normalizedId + " has no Visit.");
+        }
+        String staffName = "Not assigned";
+        for (StaffMember member : requireSnapshot().getRoster().getAllStaff()) {
+            if (member.getStaffId().equals(visit.getAssignedStaffId())) {
+                staffName = member.getName() + " (" + member.getStaffId() + ")";
+                break;
+            }
+        }
+        List<CareEntrySummary> careEntries = new ArrayList<>();
+        for (structures.TreatmentRecord record : visit.getCareEntries()) {
+            careEntries.add(new CareEntrySummary(visit.getVisitId(), normalizedId,
+                    record.getTreatmentName(), record.getTimestamp(), record.getPerformedBy()));
+        }
+        return Optional.of(new PatientSearchSummary(normalizedId,
+                patient.getFirstName() + " " + patient.getLastName(), patient.getAge(),
+                patient.getCurrentStage(), visit.getVisitId(), visit.getStatus().name(),
+                visit.getTriageLevel(), visit.getComplaint(), staffName, visit.getLocation(), careEntries));
     }
 
     public synchronized String getLayoutSummary() {
@@ -441,6 +488,15 @@ public final class BrowserHospitalService {
     private Visit findVisitById(String visitId) {
         for (Visit visit : requireSnapshot().getVisits()) {
             if (visit.getVisitId().equals(visitId)) {
+                return visit;
+            }
+        }
+        return null;
+    }
+
+    private Visit findVisitByPatientId(String patientId) {
+        for (Visit visit : requireSnapshot().getVisits()) {
+            if (visit.getPatientID().equals(patientId)) {
                 return visit;
             }
         }

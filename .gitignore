@@ -1,5 +1,6 @@
 target/
 /HospitalSimulatorHandout/data/hospital.db
+/HospitalSimulatorHandout/data/backups/
 /HospitalSimulatorHandout/data/live/
 .idea/
 .vscode/

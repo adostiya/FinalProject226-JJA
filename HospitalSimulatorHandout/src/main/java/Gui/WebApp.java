@@ -23,7 +23,7 @@ public final class WebApp {
     }
 
     public static void start() throws IOException {
-      start(new BrowserHospitalService());
+      start(BrowserHospitalService.withEmptyStart());
     }
 
     public static void start(BrowserHospitalService service) throws IOException {
