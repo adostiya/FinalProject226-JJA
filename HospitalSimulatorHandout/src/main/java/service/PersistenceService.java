@@ -5,7 +5,9 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -80,6 +82,28 @@ public class PersistenceService {
             snapshot = loaded;
             layout = sampleLayout;
             return describe("Loaded sample data: ", loaded);
+        } catch (PersistenceException exception) {
+            return OperationResult.failure("Load failed: " + exception.getMessage() + " " + UNCHANGED_NOTE);
+        } catch (RuntimeException exception) {
+            return OperationResult.failure("Load failed: unexpected problem ("
+                    + exception.getClass().getSimpleName() + ": " + exception.getMessage() + "). " + UNCHANGED_NOTE);
+        }
+    }
+
+    public OperationResult loadInitialData() {
+        try {
+            Path liveLayout = resolve(LIVE_LAYOUT);
+            Path layoutFile = Files.isRegularFile(liveLayout) ? liveLayout : resolve(SAMPLE_LAYOUT);
+            LayoutData initialLayout = layoutRepository.load(layoutFile);
+            HospitalSnapshot loaded = inTransaction(connection -> {
+                if (!hasStoredRows(connection)) {
+                    writeAll(connection, SampleDataLoader.buildEmpty(initialLayout));
+                }
+                return readAll(connection, initialLayout);
+            });
+            snapshot = loaded;
+            layout = initialLayout;
+            return describe("Loaded hospital data: ", loaded);
         } catch (PersistenceException exception) {
             return OperationResult.failure("Load failed: " + exception.getMessage() + " " + UNCHANGED_NOTE);
         } catch (RuntimeException exception) {
@@ -351,6 +375,18 @@ public class PersistenceService {
             }
         } catch (SQLException exception) {
             throw DatabaseManager.wrap("Database transaction failed", exception);
+        }
+    }
+
+    private boolean hasStoredRows(Connection connection) throws PersistenceException {
+        String sql = "SELECT (SELECT COUNT(*) FROM patients) + (SELECT COUNT(*) FROM staff) "
+                + "+ (SELECT COUNT(*) FROM treatment_records) + (SELECT COUNT(*) FROM visits) "
+                + "+ (SELECT COUNT(*) FROM gui_assignments) + (SELECT COUNT(*) FROM waiting_room)";
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(sql)) {
+            return rows.next() && rows.getLong(1) > 0;
+        } catch (SQLException exception) {
+            throw DatabaseManager.wrap("Could not check whether the database contains saved data", exception);
         }
     }
 

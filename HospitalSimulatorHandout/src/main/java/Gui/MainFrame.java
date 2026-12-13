@@ -15,6 +15,9 @@ public class MainFrame extends JFrame implements UI.StatusSink {
     private final ArrayList<UI.UnderlineTab> tabs = new ArrayList<>();
     private final String[] names = {"Waiting Room", "Patient Intake", "Staff & Care", "Navigation", "History"};
     private final WaitingRoomPanel waitingRoom;
+    private final StaffCarePanel staffCare;
+    private final NavigationPanel navigation;
+    private final HistoryPersistencePanel history;
 
     private final UI.Dot statusDot = new UI.Dot(UI.MUTED);
     private final JLabel statusText = UI.label("Ready.", Font.PLAIN, 12, UI.MUTED);
@@ -37,9 +40,12 @@ public class MainFrame extends JFrame implements UI.StatusSink {
         waitingRoom = new WaitingRoomPanel(this, hospital);
         body.add(waitingRoom, names[0]);
         body.add(new IntakePanel(this, hospital, this::refreshWaitingRoom), names[1]);
-        body.add(new StaffCarePanel(this), names[2]);
-        body.add(new NavigationPanel(this, hospital), names[3]);
-        body.add(new HistoryPersistencePanel(this), names[4]);
+        staffCare = new StaffCarePanel(this, hospital, this::refreshWorkflowViews);
+        body.add(staffCare, names[2]);
+        navigation = new NavigationPanel(this, hospital);
+        body.add(navigation, names[3]);
+        history = new HistoryPersistencePanel(this, hospital, this::refreshWorkflowViews);
+        body.add(history, names[4]);
         add(body, BorderLayout.CENTER);
 
         add(buildStatusBar(), BorderLayout.SOUTH);
@@ -49,6 +55,12 @@ public class MainFrame extends JFrame implements UI.StatusSink {
 
     private void refreshWaitingRoom() {
         waitingRoom.refresh();
+    }
+
+    private void refreshWorkflowViews() {
+        waitingRoom.refresh();
+        staffCare.refresh();
+        history.refresh();
     }
 
     private JComponent buildHeader() {
@@ -112,6 +124,9 @@ public class MainFrame extends JFrame implements UI.StatusSink {
 
     public void select(String name) {
         cards.show(body, name);
+        if (names[3].equals(name)) {
+            navigation.refresh();
+        }
         for (int i = 0; i < names.length; i++) tabs.get(i).setActive(names[i].equals(name));
     }
 

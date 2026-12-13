@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.swing.SwingUtilities;
 
-/** Application entry point for the desktop or browser GUI prototype. */
+/** Application entry point for the desktop or browser hospital application. */
 public final class App {
     private App() {
     }
@@ -14,7 +14,7 @@ public final class App {
     public static void main(String[] args) {
         try {
             configureDataRoot();
-            BrowserHospitalService hospital = new BrowserHospitalService();
+            BrowserHospitalService hospital = BrowserHospitalService.withEmptyStart();
             System.out.println(hospital.getLayoutSummary());
             if (GraphicsEnvironment.isHeadless()) {
                 WebApp.start(hospital);

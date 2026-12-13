@@ -157,6 +157,16 @@ public class Visit {
         laneOrder = 0;
     }
 
+    public void moveTo(String location) {
+        if (status != VisitStatus.ASSIGNED) {
+            throw new IllegalStateException("Only an assigned Visit can be moved.");
+        }
+        if (location == null || location.isBlank()) {
+            throw new IllegalArgumentException("Visit location cannot be empty.");
+        }
+        this.location = location;
+    }
+
     public void addCareEntry(TreatmentRecord record) {
         if (record == null || !visitId.equals(record.getVisitId())
                 || !patient.getPatientID().equals(record.getPatientID())) {

@@ -21,6 +21,18 @@ public final class SampleDataLoader {
     private SampleDataLoader() {
     }
 
+    public static HospitalSnapshot buildEmpty(LayoutData layout) {
+        PatientRegistry patients = new PatientRegistry();
+        EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
+        StaffRoster roster = new StaffRoster();
+        roster.addStaff(new StaffMember("00001", "Dana Whitfield", Seniority.TECH, 0));
+        roster.addStaff(new StaffMember("00002", "Nina Park", Seniority.NURSE, 0));
+        roster.addStaff(new StaffMember("00003", "Omar Haddad", Seniority.NURSE, 0));
+        roster.addStaff(new StaffMember("00004", "Rita Shah", Seniority.RESIDENT, 0));
+        roster.addStaff(new StaffMember("00005", "Victor Almeida", Seniority.ATTENDING, 0));
+        return new HospitalSnapshot(patients, waitingRoom, roster, new TreatmentHistory(), layout, List.of());
+    }
+
     public static HospitalSnapshot build(LayoutData layout) {
         PatientRegistry patients = new PatientRegistry();
         addPatient(patients, "P00001", "Mara", "Lindqvist", 34, "Ankle sprain", 4, "Waiting", "Waiting Room", 8,

@@ -123,7 +123,7 @@ Before splitting up implementation work, spend a short, focused block checking w
 - Keep it time-boxed. Aim to finish before feature branches start.
 - Review the findings together in one meeting and record each decision as adopt, build, or defer, with a reason.
 - Add any adopted dependency through the build file in a pull request, not by copying jar files into the repo.
-- Wrap adopted modules in our own classes where practical, and note them in `SETUP.md`.
+- Wrap adopted modules in our own classes where practical, and document them in the root `README.md`.
 - Do not adopt anything that only one person understands.
 
 ### 3. Set Up the Shared GitHub Repository
@@ -166,12 +166,12 @@ Use whichever IDE you like (IntelliJ IDEA, VS Code, or Eclipse), but the project
 | :--- | :--- | :--- |
 | Java Development Kit | Target JDK 17 (`maven.compiler.source/target 17`); verified local runtime Microsoft OpenJDK 25.0.5.0.2 on Linux, which is capable of compiling the JDK 17 release. | `java -version`; team members capture and confirm a JDK 17+ runtime. |
 | Build tool | Apache Maven 3.10.0; no Maven wrapper is committed. | `mvn -version`, then `mvn clean compile` and `mvn clean test` from `HospitalSimulatorHandout/`. |
-| Testing | JUnit Jupiter 5.10.2, with tests under `src/test/java`, run by Maven Surefire 3.1.2. | `mvn clean test`; full run reports 103 tests, 0 failures, 0 errors, 0 skipped. |
+| Testing | JUnit Jupiter 5.10.2, with tests under `src/test/java`, run by Maven Surefire. | `mvn clean test`; latest verified run reports 124 tests, 0 failures, 0 errors, 0 skipped. |
 | GUI | Swing for a desktop display; the browser UI fallback starts an HTTP server on port 8080 under a headless environment. | `mvn exec:java -Dexec.mainClass=Gui.App`; a desktop window or browser page opens. |
 | Data storage | Application records use SQLite `data/hospital.db`; the hospital layout uses CSV `data/sample/hospital-layout.csv`. | SQLite is created automatically and the layout loader and persistence tests pass. |
 | IDE settings | Personal preference; `.idea/`, `.vscode/`, `*.iml`, `target/`, and live database/data outputs are ignored. | Clone, build, test, and run without IDE metadata. |
 
-- `SETUP.md` covers prerequisites, install checks, cloning, build, test, run, data locations, and common problems.
+- The root `README.md` covers prerequisites, install checks, cloning, build, test, run, data locations, and common problems.
 - Use relative paths such as `data/hospital-layout.csv`. Avoid paths like `C:\Users\Name\Desktop\...` or `/Users/name/...`.
 - Check line endings and file encoding. UTF-8 is recommended for source and data files.
 - Test the setup from a fresh clone in a second folder, not just your original working directory.
@@ -201,8 +201,6 @@ FinalProject226-JJA/
 │   └── csc226-milestone-2-checklist.md
 └── HospitalSimulatorHandout/
     ├── README.md
-    ├── SETUP.md
-    ├── DevelopmentEnvironment.md
     ├── pom.xml
     ├── data/
     │   ├── hospital.db
@@ -279,7 +277,7 @@ Phase 1 gave each area an initial owner. For Phase 2, add a reviewer, an interfa
 | Graph loader, adjacency list, routing contract | Justin Cusimano | Jackson Woodbury | `persistence.LayoutRepository.load/save`, `persistence.LayoutData`, and `structures.HospitalGraph.addLocation/addConnection/getLocationCount/getConnectionCount/shortestRoute` form the layout/routing contract. | Layout loads 12 locations and 16 positive-weighted connections; named route test and disconnected case pass. |
 | Persistence and reconstruction | Abkadyr Dostiyar | Justin Cusimano | `persistence.DatabaseManager`, `PatientRepository`, `StaffRepository`, `WaitingRoomRepository`, `VisitRepository`, and `service.PersistenceService.loadSampleData/loadSavedData/saveData/loadLayout` return `OperationResult` and preserve/reconstruct snapshots. | SQLite save/reload tests pass; sample data loads; patient ID migration tests pass. |
 | GUI shell and screen navigation | Justin Cusimano | Jackson Woodbury | `Gui.App` launches `Gui.MainFrame` or `Gui.WebApp`; `Gui.MainFrame` switches the Waiting Room, Patient Intake, Staff & Care, Navigation, and History panels. `Gui.BrowserHospitalService.perform/getStateJson` is the GUI-to-service boundary. | GUI starts, tabs/screens navigate, layout status reports 12 locations/16 connections, and actions call the service boundary. |
-| Testing, build, and documentation | Abkadyr Dostiyar | Justin Cusimano | Maven commands in `pom.xml` and `SETUP.md`; JUnit tests mirror source packages; README/SETUP/status documentation record the run and result. | `mvn clean compile` and `mvn clean test` pass; setup/run instructions reproduce the application; 103 tests pass. |
+| Testing, build, and documentation | Abkadyr Dostiyar | Justin Cusimano | Maven commands in `pom.xml` and the root `README.md`; JUnit tests mirror source packages; README/status documentation record the run and result. | `mvn clean compile` and `mvn clean test` pass; setup/run instructions reproduce the application; 124 tests pass. |
 
 - Every major area has one primary owner and a different reviewer.
 - Every member owns at least one implementation task and reviews at least one teammate's work.
@@ -316,7 +314,7 @@ Part 1 does not need the finished application. It does need a small end-to-end v
 | :--- | :--- | :--- |
 | 1. Clone into a new folder | Repository downloads with no missing local-only files. | Member to confirm; not independently verifiable from the current shared worktree |
 | 2. Run the clean build | `mvn clean compile` finishes without IDE-only configuration. | Yes — verified 2026-11-28 through `mvn clean test` |
-| 3. Run all tests | 103 baseline tests pass with no failures or errors. | Yes — 103 tests, 0 failures, 0 errors, 0 skipped |
+| 3. Run all tests | The latest full test suite passes with no failures or errors. | Yes — 124 tests, 0 failures, 0 errors, 0 skipped |
 | 4. Launch the application | Browser mode returned HTTP 200 and the desktop entry point is documented; desktop display could not be captured in this environment. | Partial/Member to confirm |
 | 5. Load fictional sample data | API state reported 12 locations and 16 connections and fictional patient/staff records. | Yes — `/api/state` and layout test verified |
 | 6. Check repository status | A post-use worktree status should contain no generated database/build artifact or source change. | Unresolved — worktree has pre-existing deleted tracked files and an untracked milestone |
@@ -383,7 +381,7 @@ Use the same three-person split from section 7 so everyone still owns something 
 
 - Working GUI with fictional sample data, available in the shared repository.
 - Screenshots of each main screen, a patient intake, the waiting-room display, and the sample layout loading.
-- Run instructions that a teammate can follow without help (the README or `SETUP.md` is fine).
+- Run instructions that a teammate can follow without help (the root `README.md` is the main source).
 - Team roster listing each member and what they own.
 - A short progress report identifying completed and blocked work, using the table below.
 
@@ -397,7 +395,7 @@ Use the same three-person split from section 7 so everyone still owns something 
 | Waiting-room display | Completed | Justin Cusimano | Queue order is returned by `BrowserHospitalService` and refreshed after registration; a before/after screenshot is still needed. |
 | Graph representation | Completed | Justin Cusimano | `HospitalGraph` stores positive-weight adjacency and route tests pass. |
 | Sample layout load | Completed | Justin Cusimano | Layout test reports 12 locations and 16 connections; the route/disconnection tests pass. |
-| Run instructions | Completed | Abkadyr Dostiyar | `HospitalSimulatorHandout/README.md` and `SETUP.md` document prerequisites and Maven commands. |
+| Run instructions | Completed | Abkadyr Dostiyar | The root `README.md` documents prerequisites and Maven commands. |
 
 ---
 
@@ -428,7 +426,7 @@ Use the same three-person split from section 7 so everyone still owns something 
 - [x] Prep research completed and decisions logged
 - [ ] Private GitHub repository shared with everyone who needs access
 - [ ] Each member completed a branch, pull request, review, and merge
-- [ ] `SETUP.md` works from a fresh clone
+- [ ] The root `README.md` works from a fresh clone
 - [x] Agreed project structure is committed
 - [x] Owners and reviewers assigned for every major area
 - [x] GUI shell and sample data loader run
@@ -463,7 +461,7 @@ The following captures are required; no fake screenshots or screenshots of code 
 
 | Capture | Exact state and required legible details | Before/after pair | Suggested file | Rubric line |
 | :--- | :--- | :--- | :--- | :--- |
-| Repository structure | Show `FinalProject226-JJA/` with `docs/`, `HospitalSimulatorHandout/src/main/java/`, `src/test/java/`, `data/sample/hospital-layout.csv`, `pom.xml`, `README.md`, and `SETUP.md` legible. | N/A | `docs/screenshots/01-repository-structure.png` | Part 1 package/repository evidence |
+| Repository structure | Show `FinalProject226-JJA/` with `docs/`, `HospitalSimulatorHandout/src/main/java/`, `src/test/java/`, `data/sample/hospital-layout.csv`, `pom.xml`, and root `README.md` legible. | N/A | `docs/screenshots/01-repository-structure.png` | Part 1 package/repository evidence |
 | Reviewed and merged PR | Open PR #1 or another verified merged PR. Show title, merge/merged status, merge commit, and reviewer/comment evidence if available. | N/A | `docs/screenshots/02-reviewed-merged-pr.png` | Part 1 workflow and merged contribution evidence |
 | Waiting room before | Waiting Room tab before an intake. Show queue order and a visibly legible status line containing `12 locations, 16 connections`. | Pair with waiting room after | `docs/screenshots/03-waiting-room-before.png` | Waiting-room display |
 | Patient intake | Patient Intake tab with a complete fictional patient such as `P90001`, fictional name, age, complaint, and triage level. Show the confirmation result only after Submit. | Pair with after waiting room | `docs/screenshots/04-patient-intake.png` | Patient intake |
@@ -487,7 +485,7 @@ The following captures are required; no fake screenshots or screenshots of code 
 | Section 1 | Empty or vague decision reasons and storage contradictions | Revised decisions with actual package/storage/route evidence | `pom.xml`, `DatabaseManager.java`, `LayoutRepository.java`, `HospitalGraph.java`, `Phase1RouteTest.java`. |
 | Section 2 | Missing JUnit researcher; guessed versions and Adopt/SQLite inconsistency | Exact POM values and build/defer/adopt decisions; JUnit researcher Jackson | `pom.xml`; `git blame pom.xml:16-39`; build JUnit history. |
 | Section 3 | Empty setup tracker and placeholder clone path | Real repository URL, verified Jackson PR #1, branch/commit evidence, member attestations where not provable | `git log`, `git branch -a`, `gh pr view 1`, GitHub remote. |
-| Section 4 | “File-based data SQLite” | SQLite for records, CSV for layout, JDK 17 target/Maven 3.10.0/JUnit 5.10.2 | `pom.xml`, `SETUP.md`, `java -version`, `mvn -version`. |
+| Section 4 | “File-based data SQLite” | SQLite for records, CSV for layout, JDK 17 target/Maven 3.10.0/JUnit 5.10.2 | `pom.xml`, root `README.md`, `java -version`, `mvn -version`. |
 | Section 5 | Hypothetical package tree | Actual committed packages and test mirrors | Repository `src/main/java` and `src/test/java` inventory. |
 | Section 6 | Generic workflow only | Repository-real branches, PR #1, merge commit, and issue/PR evidence | `git branch -a`, `git log`, `gh pr list`. |
 | Section 7 | Empty Abkadyr/Justin interface and checkpoint cells | Concrete public APIs and verified checkpoints | Source class methods and passing tests. |

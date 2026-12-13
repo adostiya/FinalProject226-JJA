@@ -3,22 +3,20 @@ package Gui;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.util.List;
 import java.util.Map;
 
-/** Wireframe D: Hospital Navigation. */
+/** Hospital route planning and active Visit location updates. */
 public class NavigationPanel extends JPanel {
     private static final String PROMPT = "Select a start location and a destination.";
-    private static final String[] LOCATIONS = {"Select location", "Entrance", "Registration", "Waiting Room", "Triage",
-            "Treatment Room 1", "Treatment Room 2", "Radiology", "Laboratory", "Pharmacy", "Elevator Lobby",
-            "Cafeteria", "Storage Annex"};
 
     private final UI.StatusSink status;
     private final BrowserHospitalService hospital;
-    private final JComboBox<String> visit = UI.combo(new String[]{
-            "V00004 \u00B7 Maya Thompson", "V00007 \u00B7 Liam Foster", "V00003 \u00B7 Sofia Bennett"});
-    private final JComboBox<String> start = UI.combo(LOCATIONS);
-    private final JComboBox<String> dest = UI.combo(LOCATIONS);
+    private final JComboBox<BrowserHospitalService.ActiveVisitSummary> visit = new JComboBox<>();
+    private final JComboBox<String> start = new JComboBox<>();
+    private final JComboBox<String> dest = new JComboBox<>();
     private final JTextArea route = new JTextArea(PROMPT);
+    private final JButton move = UI.secondaryButton("Move visit here");
 
     public NavigationPanel(UI.StatusSink status, BrowserHospitalService hospital) {
         this.status = status;
@@ -42,6 +40,43 @@ public class NavigationPanel extends JPanel {
         content.add(UI.left(row));
 
         UI.asPage(this, content);
+        refresh();
+    }
+
+    public void refresh() {
+        String selectedVisitId = selectedVisitId();
+        List<BrowserHospitalService.ActiveVisitSummary> activeVisits = hospital.getActiveVisits();
+        DefaultComboBoxModel<BrowserHospitalService.ActiveVisitSummary> visits = new DefaultComboBoxModel<>();
+        for (BrowserHospitalService.ActiveVisitSummary activeVisit : activeVisits) {
+            visits.addElement(activeVisit);
+        }
+        visit.setModel(visits);
+        if (selectedVisitId != null) {
+            for (int i = 0; i < visits.getSize(); i++) {
+                if (selectedVisitId.equals(visits.getElementAt(i).visitId())) {
+                    visit.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        move.setEnabled(!activeVisits.isEmpty());
+
+        String selectedStart = (String) start.getSelectedItem();
+        String selectedDestination = (String) dest.getSelectedItem();
+        setLocationOptions(start, selectedStart);
+        setLocationOptions(dest, selectedDestination);
+    }
+
+    private void setLocationOptions(JComboBox<String> selector, String selectedLocation) {
+        DefaultComboBoxModel<String> locations = new DefaultComboBoxModel<>();
+        locations.addElement("Select location");
+        for (String location : hospital.getLocations()) {
+            locations.addElement(location);
+        }
+        selector.setModel(locations);
+        if (selectedLocation != null) {
+            selector.setSelectedItem(selectedLocation);
+        }
     }
 
     private JComponent planCard() {
@@ -55,10 +90,9 @@ public class NavigationPanel extends JPanel {
         card.add(Box.createVerticalStrut(12));
         card.add(UI.left(UI.labeled("Start", start)));
         card.add(Box.createVerticalStrut(4));
-        JButton use = UI.linkButton("<html><span style='color:#3358E4'><b>Use visit location</b></span>"
-                + " <span style='color:#7A8296'>(Waiting Room)</span></html>");
+        JButton use = UI.linkButton("Use visit location");
         use.setAlignmentX(Component.LEFT_ALIGNMENT);
-        use.addActionListener(e -> start.setSelectedItem("Waiting Room"));
+        use.addActionListener(e -> useVisitLocation());
         card.add(use);
         card.add(Box.createVerticalStrut(8));
         card.add(UI.left(UI.labeled("Destination", dest)));
@@ -67,13 +101,8 @@ public class NavigationPanel extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttons.setOpaque(false);
         JButton find = UI.primaryButton("Find route");
-        JButton move = UI.secondaryButton("Move visit here");
         find.addActionListener(e -> findRoute());
-        move.addActionListener(e -> {
-            if (dest.getSelectedIndex() <= 0) { status.error("Select a start location and a destination."); return; }
-            status.success("Moved visit " + ((String) visit.getSelectedItem()).substring(0, 6)
-                    + " to " + dest.getSelectedItem() + ".");
-        });
+        move.addActionListener(e -> moveVisit());
         buttons.add(find);
         buttons.add(move);
         card.add(UI.left(buttons));
@@ -115,8 +144,45 @@ public class NavigationPanel extends JPanel {
         return card;
     }
 
+    private void useVisitLocation() {
+        BrowserHospitalService.ActiveVisitSummary selected = selectedVisit();
+        if (selected == null) {
+            status.error("Select an active visit first.");
+            return;
+        }
+        start.setSelectedItem(selected.location());
+    }
+
+    private void moveVisit() {
+        BrowserHospitalService.ActiveVisitSummary selected = selectedVisit();
+        if (selected == null) {
+            status.error("Select an active visit first.");
+            return;
+        }
+        String destination = (String) dest.getSelectedItem();
+        if (destination == null || destination.equals("Select location")) {
+            status.error("Select a destination.");
+            return;
+        }
+        try {
+            String result = hospital.perform("move", Map.of(
+                    "visitId", selected.visitId(),
+                    "destination", destination));
+            refresh();
+            start.setSelectedItem(destination);
+            route.setText(result);
+            status.success(result);
+        } catch (Exception exception) {
+            status.error("Move failed: " + exception.getMessage());
+        }
+    }
+
     private void findRoute() {
-        if (start.getSelectedIndex() <= 0 || dest.getSelectedIndex() <= 0) { route.setText(PROMPT); return; }
+        if (start.getSelectedIndex() <= 0 || dest.getSelectedIndex() <= 0) {
+            route.setText(PROMPT);
+            status.error(PROMPT);
+            return;
+        }
         String s = (String) start.getSelectedItem(), d = (String) dest.getSelectedItem();
         try {
             String result = hospital.perform("route", Map.of("start", s, "destination", d));
@@ -126,5 +192,14 @@ public class NavigationPanel extends JPanel {
             route.setText(exception.getMessage());
             status.error(exception.getMessage());
         }
+    }
+
+    private BrowserHospitalService.ActiveVisitSummary selectedVisit() {
+        return (BrowserHospitalService.ActiveVisitSummary) visit.getSelectedItem();
+    }
+
+    private String selectedVisitId() {
+        BrowserHospitalService.ActiveVisitSummary selected = selectedVisit();
+        return selected == null ? null : selected.visitId();
     }
 }
