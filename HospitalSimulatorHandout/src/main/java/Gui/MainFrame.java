@@ -20,7 +20,7 @@ public class MainFrame extends JFrame implements UI.StatusSink {
     private final JLabel statusText = UI.label("Ready.", Font.PLAIN, 12, UI.MUTED);
 
     public MainFrame(BrowserHospitalService hospital) {
-        super("Northstar Medical \u2014 Emergency Operations");
+        super("Waukesha Whale Medical Center ");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1180, 780);
         setMinimumSize(new Dimension(1000, 700));
@@ -64,7 +64,7 @@ public class MainFrame extends JFrame implements UI.StatusSink {
         JPanel names2 = new JPanel();
         names2.setOpaque(false);
         names2.setLayout(new BoxLayout(names2, BoxLayout.Y_AXIS));
-        names2.add(UI.left(UI.label("Northstar Medical", Font.BOLD, 13, UI.TEXT)));
+        names2.add(UI.left(UI.label("Waukesha Whale Medical Center", Font.BOLD, 13, UI.TEXT)));
         names2.add(UI.left(UI.label("EMERGENCY OPERATIONS", Font.PLAIN, 9, UI.MUTED)));
 
         JPanel west = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));

@@ -122,7 +122,7 @@ public final class WebApp {
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>Northstar Medical — GUI Preview</title>
+              <title>Waukesha Whale Medical Center</title>
               <style>
                 :root{font:15px system-ui,sans-serif;color:#151a2d;background:#f4f5f8}
                 *{box-sizing:border-box}body{margin:0}header{background:white;padding:18px 28px;border-bottom:1px solid #e3e6ec}
@@ -143,7 +143,7 @@ public final class WebApp {
               </style>
             </head>
             <body>
-            <header><strong>✚ Waukesha Whales Medical Center</strong><span>Emergency Operations · SQLite connected</span></header>
+            <header><strong>✚ Waukesha Whale Medical Center</strong><span>Emergency Operations · SQLite connected</span></header>
             <nav id="tabs"></nav>
             <main>
               <section class="page" id="waiting"><p class="muted">LIVE OPERATIONS</p><h1>Waiting Room</h1>
