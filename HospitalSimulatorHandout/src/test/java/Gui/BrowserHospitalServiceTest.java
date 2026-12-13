@@ -6,12 +6,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -117,6 +119,63 @@ class BrowserHospitalServiceTest {
                 "age", "38",
                 "complaint", "Minor burn",
                 "triage", "1")));
+    }
+
+    @Test
+    void registrationRejectsDuplicatePatientIdsWithoutChangingState() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        hospital.perform("register", Map.of(
+                "id", "P00009",
+                "first", "Priya",
+                "last", "Nair",
+                "age", "38",
+                "complaint", "Minor burn",
+                "triage", "1"));
+        String validState = hospital.getStateJson();
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> hospital.perform("register", Map.of(
+                        "id", "P00009",
+                        "first", "Alex",
+                        "last", "Rivera",
+                        "age", "27",
+                        "complaint", "Headache",
+                        "triage", "2")));
+
+        assertTrue(error.getMessage().contains("P00009"));
+        assertTrue(error.getMessage().contains("already registered"));
+        assertEquals(validState, hospital.getStateJson());
+    }
+
+    @Test
+    void activeVisitCanMoveToValidLocationAndMovementPersists() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        BrowserHospitalService.ActiveVisitSummary activeVisit = hospital.getActiveVisits().get(0);
+
+        assertTrue(hospital.perform("move", Map.of(
+                "visitId", activeVisit.visitId(),
+                "destination", "Radiology")).contains("Radiology"));
+        assertEquals("Radiology", hospital.getActiveVisits().stream()
+                .filter(visit -> visit.visitId().equals(activeVisit.visitId()))
+                .findFirst()
+                .orElseThrow()
+                .location());
+        hospital.perform("save", Map.of());
+
+        BrowserHospitalService reloaded = new BrowserHospitalService();
+        assertEquals("Radiology", reloaded.getActiveVisits().stream()
+                .filter(visit -> visit.visitId().equals(activeVisit.visitId()))
+                .findFirst()
+                .orElseThrow()
+                .location());
+
+        String validState = reloaded.getStateJson();
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> reloaded.perform("move", Map.of(
+                        "visitId", activeVisit.visitId(),
+                        "destination", "Unknown Wing")));
+        assertTrue(error.getMessage().contains("Unknown Wing"));
+        assertEquals(validState, reloaded.getStateJson());
     }
 
     @Test
@@ -269,6 +328,70 @@ class BrowserHospitalServiceTest {
                     .anyMatch(entry -> "Unsaved care entry".equals(entry.description())));
             assertEquals(initialCount - 1, hospital.getCareHistory().size());
         });
+    }
+
+    @Test
+    void swingNavigationUsesLiveVisitsAndMovesTheSelectedVisit() throws Exception {
+        BrowserHospitalService hospital = new BrowserHospitalService();
+        if (hospital.getActiveVisits().isEmpty()) {
+            hospital.perform("assign", Map.of("seniority", "NURSE"));
+        }
+        BrowserHospitalService.ActiveVisitSummary activeVisit = hospital.getActiveVisits().get(0);
+        AtomicReference<NavigationPanel> panelReference = new AtomicReference<>();
+        AtomicReference<String> statusMessage = new AtomicReference<>();
+
+        SwingUtilities.invokeAndWait(() -> {
+            NavigationPanel panel = new NavigationPanel(new UI.StatusSink() {
+                @Override
+                public void success(String message) {
+                    statusMessage.set(message);
+                }
+
+                @Override
+                public void error(String message) {
+                    statusMessage.set(message);
+                }
+            }, hospital);
+            panelReference.set(panel);
+
+            List<JComboBox<?>> selectors = findComboBoxes(panel);
+            assertEquals(3, selectors.size());
+            BrowserHospitalService.ActiveVisitSummary selected =
+                    (BrowserHospitalService.ActiveVisitSummary) selectors.get(0).getSelectedItem();
+            assertEquals(activeVisit.visitId(), selected.visitId());
+            findButton(panel, "Use visit location").doClick();
+            assertEquals(activeVisit.location(), selectors.get(1).getSelectedItem());
+            selectors.get(2).setSelectedItem("Radiology");
+            findButton(panel, "Find route").doClick();
+            assertTrue(statusMessage.get().contains("Route found"));
+            findButton(panel, "Move visit here").doClick();
+        });
+
+        assertTrue(statusMessage.get().contains("Moved visit"));
+        assertEquals("Radiology", hospital.getActiveVisits().stream()
+                .filter(visit -> visit.visitId().equals(activeVisit.visitId()))
+                .findFirst()
+                .orElseThrow()
+                .location());
+        SwingUtilities.invokeAndWait(() -> {
+            BrowserHospitalService.ActiveVisitSummary selected =
+                    (BrowserHospitalService.ActiveVisitSummary) findComboBoxes(panelReference.get())
+                            .get(0).getSelectedItem();
+            assertEquals("Radiology", selected.location());
+        });
+    }
+
+    private List<JComboBox<?>> findComboBoxes(Container container) {
+        List<JComboBox<?>> found = new ArrayList<>();
+        for (Component component : container.getComponents()) {
+            if (component instanceof JComboBox<?> comboBox) {
+                found.add(comboBox);
+            }
+            if (component instanceof Container child) {
+                found.addAll(findComboBoxes(child));
+            }
+        }
+        return found;
     }
 
     private JButton findButton(Container container, String text) {

@@ -16,6 +16,7 @@ public class MainFrame extends JFrame implements UI.StatusSink {
     private final String[] names = {"Waiting Room", "Patient Intake", "Staff & Care", "Navigation", "History"};
     private final WaitingRoomPanel waitingRoom;
     private final StaffCarePanel staffCare;
+    private final NavigationPanel navigation;
     private final HistoryPersistencePanel history;
 
     private final UI.Dot statusDot = new UI.Dot(UI.MUTED);
@@ -41,7 +42,8 @@ public class MainFrame extends JFrame implements UI.StatusSink {
         body.add(new IntakePanel(this, hospital, this::refreshWaitingRoom), names[1]);
         staffCare = new StaffCarePanel(this, hospital, this::refreshWorkflowViews);
         body.add(staffCare, names[2]);
-        body.add(new NavigationPanel(this, hospital), names[3]);
+        navigation = new NavigationPanel(this, hospital);
+        body.add(navigation, names[3]);
         history = new HistoryPersistencePanel(this, hospital, this::refreshWorkflowViews);
         body.add(history, names[4]);
         add(body, BorderLayout.CENTER);
@@ -122,6 +124,9 @@ public class MainFrame extends JFrame implements UI.StatusSink {
 
     public void select(String name) {
         cards.show(body, name);
+        if (names[3].equals(name)) {
+            navigation.refresh();
+        }
         for (int i = 0; i < names.length; i++) tabs.get(i).setActive(names[i].equals(name));
     }
 

@@ -42,10 +42,12 @@ public final class BrowserHospitalService {
     }
 
     public record ActiveVisitSummary(
-            String visitId, String patientId, String patientName, String staffId, String staffName) {
+            String visitId, String patientId, String patientName, String staffId, String staffName,
+            String location) {
         @Override
         public String toString() {
-            return visitId + " \u00B7 " + patientId + " " + patientName + " \u2014 " + staffName;
+            return visitId + " \u00B7 " + patientId + " " + patientName + " \u2014 "
+                    + staffName + " @ " + location;
         }
     }
 
@@ -213,9 +215,13 @@ public final class BrowserHospitalService {
             Patient patient = visit.getPatient();
             activeVisits.add(new ActiveVisitSummary(visit.getVisitId(), visit.getPatientID(),
                     patient.getFirstName() + " " + patient.getLastName(), visit.getAssignedStaffId(),
-                    staffNames.getOrDefault(visit.getAssignedStaffId(), "Unknown staff")));
+                    staffNames.getOrDefault(visit.getAssignedStaffId(), "Unknown staff"), visit.getLocation()));
         }
         return List.copyOf(activeVisits);
+    }
+
+    public synchronized List<String> getLocations() {
+        return List.copyOf(requireSnapshot().getLayout().getLocations());
     }
 
     public synchronized List<CareEntrySummary> getCareHistory() {
@@ -242,6 +248,8 @@ public final class BrowserHospitalService {
                 return recordCare(fields);
             case "complete":
                 return complete(fields);
+            case "move":
+                return move(fields);
             case "undo":
                 return undo();
             case "save":
@@ -347,6 +355,21 @@ public final class BrowserHospitalService {
         Patient patient = requireSnapshot().getPatients().getPatientByID(patientId);
         patient.setCurrentStage("Completed");
         return "Completed visit for " + patientId + ".";
+    }
+
+    private String move(Map<String, String> fields) {
+        String visitId = value(fields, "visitId").trim();
+        String destination = value(fields, "destination").trim();
+        Visit visit = findVisitById(visitId);
+        if (visit == null || visit.getStatus() != VisitStatus.ASSIGNED) {
+            throw new IllegalArgumentException("Active assigned Visit " + visitId + " was not found.");
+        }
+        if (!requireSnapshot().getLayout().hasLocation(destination)) {
+            throw new IllegalArgumentException("Invalid destination location: " + destination);
+        }
+        visit.moveTo(destination);
+        visit.getPatient().setAssignedRoom(destination);
+        return "Moved visit " + visitId + " to " + destination + ".";
     }
 
     private String undo() {

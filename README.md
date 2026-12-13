@@ -140,7 +140,7 @@ This runs the JUnit Jupiter suite through Maven Surefire.
 
 Latest independently verified result:
 
-- 128 tests run
+- 131 tests run
 - 0 failures
 - 0 errors
 - 0 skipped
@@ -169,7 +169,7 @@ The package command creates `target/HospitalSimulator-1.0-SNAPSHOT.jar`.
 11. Repeat completion to confirm the controlled error.
 12. Use Save to SQLite, reload or restart, and confirm the state is restored.
 
-The browser and Swing interfaces support the same staff and care workflow. The Swing Navigation screen still has a sample-only visit selector and a placeholder “Move visit here” action; use the browser UI for visit-aware navigation.
+The browser and Swing interfaces support the same staff and care workflow. Swing Navigation lists active Visits from the loaded hospital state, uses each Visit's current location for route planning, and updates the Visit and patient location when “Move visit here” is selected. The move is validated against the loaded hospital layout and persists with the Visit.
 
 ## Data Structures and Algorithms
 
@@ -233,7 +233,7 @@ Common problems:
 - Screenshot placeholders remain in the final project report until real screenshots are captured.
 - The repository branch and accessible `main` branch must be checked before submission.
 - The PDF and demonstration video remain external deliverables.
-- No known test failure was found in the current 128-test suite. This does not prove that every possible environment or action is defect-free.
+- No known test failure was found in the current 131-test suite. This does not prove that every possible environment or action is defect-free.
 
 ## Team Members and Contributions
 
@@ -250,7 +250,7 @@ GitHub merge and review evidence should be checked before final submission becau
 Verified now:
 
 - Maven compile succeeds.
-- Maven test suite has 128 passing tests and no failures or skipped tests.
+- Maven test suite has 131 passing tests and no failures or skipped tests.
 - Maven package succeeds.
 - Browser application responds through the `/api/state` endpoint.
 - SQLite and layout persistence are implemented.
