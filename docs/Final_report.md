@@ -60,9 +60,9 @@ After saving and reloading, show the restored Visit status, assignment/workload 
 
 ### Dijkstra implementation
 
-`structures.HospitalGraph` stores each location and its weighted neighbors in an adjacency list (`LinkedHashMap<String, Map<String, Integer>>`). Its own `shortestRoute()` implements Dijkstra: it removes the lowest-distance candidate from Java `PriorityQueue`, relaxes neighboring edges, records each predecessor, and reconstructs the ordered route from destination to start. The final distance is the total route weight. No graph or shortest-path library calculates or rebuilds the route.
+`structures.HospitalGraph` stores locations and weighted neighbors in an adjacency list backed by `LinkedHashMap`. Its `shortestRoute()` method implements Dijkstra’s algorithm using Java’s `PriorityQueue`, ordered by distance and then location name for deterministic ties. It starts the source at distance zero, repeatedly takes the nearest candidate, skips outdated candidates, and relaxes each neighbor when it finds a shorter path. It records each location’s predecessor, then reconstructs the route from the destination back to the source and reverses it. The route’s total weight is the destination’s shortest distance.
 
-`shortestRouteResult()` returns success/failure, ordered locations, total weight, and a message. The GUI calls `BrowserHospitalService`; it does not traverse adjacency lists or calculate routes.
+The GUI sends route requests through `BrowserHospitalService`; the service validates the locations and calls `shortestRoute()`. The GUI does not calculate routes or traverse the graph. `shortestRouteResult()` is also available to return a structured success/failure result, but the GUI route flow does not use it.
 
 ### Routing cases
 
