@@ -32,30 +32,6 @@ The GitHub repository is [adostiya/FinalProject226-JJA](https://github.com/adost
 | 5 | Complete an assigned Visit, release its staff workload once, and try completion again. The second request is rejected without another workload change. | `BrowserHospitalServiceTest.workflowAndAssignmentsSurviveSavingAndReloadingFromSqlite`; `StaffRosterTest.releaseNeverDropsBelowZero`. The workflow test retries completion and confirms the workload remains zero. | Screenshot 5 |
 | 6 | Save, reload or restart, and demonstrate a controlled failure without losing valid state. | `PersistenceServiceTest.visitsAssignmentsWorkloadsAndHistoryReconstructAcrossServiceInstances`; `BrowserHospitalServiceTest.routingNamesTheInvalidLocation`; `PersistenceServiceTest.corruptedPatientDataFailsReloadWithoutReplacingCurrentSnapshot`. | Screenshot 6 |
 
-**[SCREENSHOT REQUIRED: Screenshot 1 – Patient Registration and Triage Queues]**
-
-Capture the Waiting Room after three fictional patients are registered. Show all three exactly once, their triage lanes, and two patients at the same triage level in FIFO order. The lane order must also show that a more urgent lane is served before a less urgent lane.
-
-**[SCREENSHOT REQUIRED: Screenshot 2 – Patient Search and Staff Assignment]**
-
-Show a patient search result with patient ID and current Visit ID/status, then the Staff & Care roster after assignment. For a clean application start, register `P00009`, search it, and assign it at minimum seniority `NURSE`: Visit `V00001` should be assigned to staff `00002` (Nina Park), and her workload should change from 0 to 1.
-
-**[SCREENSHOT REQUIRED: Screenshot 3 – Care Action and Recent History]**
-
-Show the active Visit, its patient and assigned staff, the fictional care description, and that same entry at the top of the newest-first hospital care history. Keep the Waiting Room visible or capture it before and after the care action to show its queues remain populated.
-
-**[SCREENSHOT REQUIRED: Screenshot 4 – Shortest Hospital Route]**
-
-Capture the route from `Entrance` to `Radiology`. Show the ordered path `Entrance → Waiting Room → Triage → Elevator Lobby → Radiology` and total weight `18`.
-
-**[SCREENSHOT REQUIRED: Screenshot 5 – Visit Completion and Repeated Completion]**
-
-Show the Visit as completed and the assigned staff workload released once. Then show the controlled error from a repeated completion request and confirm that the workload did not decrease again. If the interface no longer offers the completed Visit, use the test output or a repeated API request as supporting evidence.
-
-**[SCREENSHOT REQUIRED: Screenshot 6 – Reloaded State and Controlled Failure]**
-
-After saving and reloading, show the restored Visit status, assignment/workload or care history. Demonstrate a named invalid route location (for example, `Unknown Wing`) and show the error while the prior valid state remains visible. Do not use real patient information.
-
 ## 3. Dijkstra and Data-Structure Requirements
 
 ### Dijkstra implementation

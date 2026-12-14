@@ -125,19 +125,19 @@ public final class WebApp {
               <title>Waukesha Whale Medical Center</title>
               <style>
                 :root{font:15px system-ui,sans-serif;color:#151a2d;background:#f4f5f8}
-                *{box-sizing:border-box}body{margin:0}header{background:white;padding:18px 28px;border-bottom:1px solid #e3e6ec}
+                *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}header{background:white;padding:18px 28px;border-bottom:1px solid #e3e6ec}
                 header strong{font-size:18px;color:#3358e4}header span{float:right;color:#667085}
                 nav{display:flex;gap:4px;padding:0 20px;background:white;border-bottom:1px solid #e3e6ec;flex-wrap:wrap}
                 nav button{border:0;background:white;padding:16px;color:#4a5163;cursor:pointer;font:inherit}
                 nav button.active{color:#3358e4;border-bottom:2px solid #3358e4;font-weight:700}
-                main{max-width:1100px;margin:26px auto;padding:0 20px}.page{display:none}.page.active{display:block}
+                main{flex:1 0 auto;width:100%;max-width:1100px;margin:26px auto;padding:0 20px}.page{display:none}.page.active{display:block}
                 h1{margin:4px 0 6px;font-size:26px}.muted{color:#7a8296}.card{background:white;border:1px solid #e3e6ec;border-radius:12px;padding:18px;margin:14px 0}
                 .lanes,.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
                 label{display:block;font-weight:600;font-size:13px;margin:10px 0 5px}
                 input,select{width:100%;padding:10px;border:1px solid #d6dae3;border-radius:7px;background:white}
                 button.action{border:0;border-radius:7px;padding:10px 15px;background:#3358e4;color:white;font-weight:600;cursor:pointer;margin:8px 6px 0 0}
                 button.secondary{background:#eef0f4;color:#252b3b}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #eef0f4}
-                th{font-size:11px;color:#7a8296}#status{position:sticky;bottom:0;background:white;padding:12px 24px;border-top:1px solid #e3e6ec}
+                th{font-size:11px;color:#7a8296}#status{margin-top:auto;background:white;padding:12px 24px;border-top:1px solid #e3e6ec}
                 .ok{color:#1b6b35}.err{color:#a12727}.pill{display:inline-block;background:#eaf0ff;color:#3358e4;border-radius:20px;padding:3px 9px;font-size:12px}
                 @media(max-width:600px){header span{float:none;display:block;margin-top:8px}}
               </style>
